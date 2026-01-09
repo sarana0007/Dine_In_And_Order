@@ -1,0 +1,1079 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Dine & Order - Restaurant</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        /* ---------- Reset & General Styles ---------- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Arial', sans-serif; background-color: #f5f5f5; }
+        header { background: white; padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 5px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 10; }
+        .logo-section { display: flex; align-items: center; gap: 15px; }
+        .logo { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; }
+        .logo-text h1 { font-size: 24px; color: #333; font-weight: bold; }
+        .logo-text p { font-size: 12px; color: #999; letter-spacing: 2px; }
+        .user-menu { display: flex; gap: 16px; align-items: center; }
+        .user-menu a { color: #ff6b6b; text-decoration: none; font-weight: 700; }
+        .cart-badge { position: relative; cursor: pointer; }
+        .cart-count { position: absolute; top: -8px; right: -8px; background: #ff6b6b; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; }
+
+        /* ---------- Hero Section ---------- */
+        .hero { position: relative; overflow: hidden; border-radius: 14px; margin: 20px auto 32px; max-width: 1200px; min-height: 320px; background: linear-gradient(135deg, rgba(0,0,0,0.35), rgba(0,0,0,0.55)), url("{% static 'image/searchbackground.png' %}") center/cover no-repeat; color: #fff; display: flex; align-items: center; padding: 40px; }
+        .hero-overlay { max-width: 540px; }
+        .hero-title { font-size: 36px; line-height: 1.2; margin-bottom: 12px; font-weight: 800; }
+        .hero-subtitle { font-size: 16px; line-height: 1.5; margin-bottom: 22px; color: #eaeaea; }
+        .hero-search { background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 12px; padding: 10px; display: flex; gap: 10px; backdrop-filter: blur(6px); position: relative; z-index: 100; }
+        .hero-search input { flex: 1; padding: 14px; border: none; border-radius: 10px; outline: none; font-size: 15px; background: white; color: #333; }
+        .hero-search button { padding: 0 18px; border: none; border-radius: 10px; background: #ff6b6b; color: #fff; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .search-results { position: absolute; top: calc(100% + 10px); left: 0; right: 0; background: white; border-radius: 12px; max-height: 400px; overflow-y: auto; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); z-index: 1001; display: none; }
+        .search-results.active { display: block; }
+        .search-result-item { padding: 12px 16px; border-bottom: 1px solid #eee; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: background 0.2s; }
+        .search-result-item:hover { background: #f5f5f5; }
+        .search-result-image { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; background: #f0f0f0; }
+        .search-result-info { flex: 1; }
+        .search-result-name { font-weight: 600; color: #333; margin-bottom: 4px; }
+        .search-result-price { color: #ff6b6b; font-weight: 700; }
+        .search-no-results { padding: 20px; text-align: center; color: #999; }
+
+        /* ---------- Container & Filters ---------- */
+        .container { max-width: 1200px; margin: 0 auto 40px; padding: 0 20px; }
+        .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 28px; }
+        .filter-card-wrapper { position: relative; }
+        .filter-card { background: white; border-radius: 12px; padding: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); display: flex; gap: 12px; align-items: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        .filter-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.12); }
+        .filter-thumb { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; flex-shrink: 0; display: grid; place-items: center; font-size: 20px; }
+        .filter-name { font-weight: 700; color: #333; }
+        .filter-card.active { background: #ff6b6b; color: white; }
+        .filter-card.active .filter-name { color: white; }
+        .variety-filters-container { margin-top: 10px; padding: 10px; background: #f9f9f9; border-radius: 8px; }
+        .variety-filters { display: flex; flex-direction: column; gap: 2px; margin-bottom: 20px; width: fit-content; }
+        .variety-btn { padding: 2px 6px; border: 1px solid #ff6b6b; background: white; color: #ff6b6b; border-radius: 15px; cursor: pointer; font-size: 9px; font-weight: 600; transition: all 0.2s; text-align: left; }
+        .variety-btn:hover { background: #ff6b6b; color: white; }
+        .variety-btn.active { background: #ff6b6b; color: white; }
+
+        /* ---------- Dishes Grid ---------- */
+        .section-title { font-size: 20px; color: #333; margin-bottom: 16px; font-weight: bold; }
+        .dishes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        .dish-card { background: white; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1); transition: transform 0.25s ease, box-shadow 0.25s ease; display: flex; flex-direction: column; }
+        .dish-card:hover { transform: translateY(-6px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18); }
+        .dish-image { width: 100%; height: 200px; background: linear-gradient(135deg, #f5e6d3, #e8d4c0); display: flex; align-items: center; justify-content: center; font-size: 60px; overflow: hidden; }
+        .dish-image img { width: 100%; height: 100%; object-fit: cover; }
+        .dish-info { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+        .dish-name { font-size: 16px; font-weight: bold; color: #333; margin-bottom: 8px; }
+        .dish-description { font-size: 12px; color: #999; margin-bottom: 10px; height: 35px; overflow: hidden; }
+        .dish-footer { display: flex; justify-content: space-between; align-items: center; }
+        .dish-price { font-size: 18px; font-weight: bold; color: #ff6b6b; }
+        .add-btn { padding: 10px 16px; background-color: #ff6b6b; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 700; transition: background-color 0.2s, transform 0.2s; }
+        .add-btn:hover { background-color: #ff5252; transform: translateY(-1px); }
+
+        /* ---------- Cart Panel ---------- */
+        .cart-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+            display: none;
+            align-items: center;
+            justify-content: flex-end;
+            z-index: 1200;
+        }
+        .cart-overlay.active { display: flex; }
+
+        .cart-panel {
+            width: 380px;
+            max-width: 100%;
+            height: 100%;
+            background: #fff;
+            box-shadow: -4px 0 18px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-header {
+            padding: 16px 20px 12px;
+            border-bottom: 1px solid #eee;
+        }
+        .cart-header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .cart-title { font-weight: 700; font-size: 16px; }
+        .cart-close-btn {
+            border: none;
+            background: none;
+            font-size: 22px;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .order-number {
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 10px;
+        }
+        .order-modes {
+            display: flex;
+            gap: 8px;
+        }
+        .order-mode-btn {
+            flex: 1;
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid #000;
+            background: #fff;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .order-mode-btn.active {
+            background: #000;
+            color: #fff;
+        }
+
+        .cart-body {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 8px;
+        }
+        .cart-item-row {
+            display: grid;
+            grid-template-columns: 72px 1fr 54px;
+            gap: 12px;
+            padding: 12px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .cart-item-thumb {
+            width: 72px;
+            height: 72px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            background: #fafafa;
+        }
+        .cart-item-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .cart-item-price {
+            font-size: 13px;
+            color: #555;
+        }
+        .cart-qty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            font-size: 18px;
+        }
+        .cart-qty button {
+            width: 26px;
+            height: 26px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            background: #fff;
+            cursor: pointer;
+        }
+        .cart-qty span {
+            display: inline-block;
+            min-width: 22px;
+            text-align: center;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 1px 0;
+            font-size: 13px;
+        }
+
+        .cart-footer {
+            padding: 12px 20px 16px;
+            border-top: 1px solid #eee;
+        }
+        .cart-summary-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        .split-input-row {
+            display: none;
+            flex-direction: column;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .split-input-row input[type="number"] {
+            width: 60px;
+            padding: 3px 4px;
+            border-radius: 3px;
+            border: 1px solid #ccc;
+        }
+        .split-name-input {
+            width: 100%;
+            padding: 6px 8px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            font-size: 13px;
+        }
+        .split-email-input {
+            width: 100%;
+            padding: 6px 8px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            font-size: 13px;
+        }
+        .split-participant-row {
+            margin-bottom: 10px;
+            padding: 8px;
+            background: #f9f9f9;
+            border-radius: 4px;
+        }
+        .split-name-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .split-name-label {
+            font-weight: 500;
+            color: #333;
+            margin-right: 8px;
+        }
+        .split-name-amount {
+            color: #ff6b6b;
+            font-weight: 600;
+        }
+        .checkout-btn {
+            width: 100%;
+            padding: 10px 0;
+            border-radius: 4px;
+            border: none;
+            background: #000;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 768px) {
+            header { flex-direction: column; gap: 15px; padding: 12px 16px; }
+            .logo { width: 50px; height: 50px; }
+            .logo-text h1 { font-size: 20px; }
+            .hero { min-height: 260px; padding: 28px 22px; margin: 15px; }
+            .hero-title { font-size: 24px; }
+            .hero-subtitle { font-size: 14px; }
+            .hero-search { flex-direction: column; }
+            .hero-search input, .hero-search button { width: 100%; }
+            .filters { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+            .variety-btn { padding: 6px 12px; font-size: 12px; }
+            .dishes-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; }
+            .dish-image { height: 150px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo-section">
+        <img src="{% static 'image/SMART.png' %}" alt="Logo" class="logo">
+        <div class="logo-text">
+            <h1>DINE IN</h1>
+            <p>AND ORDER</p>
+        </div>
+    </div>
+
+    <div class="user-menu">
+        {% if user.is_authenticated %}
+            <a href="{% url 'logout' %}">Logout</a>
+        {% else %}
+            <a href="{% url 'login' %}">Login</a>
+        {% endif %}
+        <a href="#" class="cart-badge">
+            Cart
+            {% if cart_count > 0 %}
+                <span class="cart-count" id="cart-count">{{ cart_count }}</span>
+            {% endif %}
+        </a>
+    </div>
+</header>
+
+<section class="hero">
+    <div class="hero-overlay">
+        <div class="hero-title">Discover food you'll love</div>
+        <div class="hero-subtitle">Search across our menu and curated picks to satisfy every craving.</div>
+        <div class="hero-search">
+            <input type="text" id="search-input" name="q" placeholder="🔍 Search dishes, cuisines or restaurants" autocomplete="off">
+            <button type="button" id="search-btn">Search</button>
+            <div class="search-results" id="search-results"></div>
+        </div>
+    </div>
+</section>
+
+<div class="container">
+    <div class="section-title">Filter by craving</div>
+    <div class="filters">
+        <!-- Example: add emojis per category -->
+        <div class="filter-card-wrapper">
+            <div class="filter-card" data-category="Pizza">
+                <div class="filter-thumb">🍕</div>
+                <div class="filter-name">Pizza</div>
+            </div>
+            <div class="variety-filters-container" style="display: none;">
+                <div style="margin-bottom: 10px; font-size: 14px; font-weight: 600; color: #333;" class="category-label"></div>
+                <div class="variety-filters">
+                    <!-- Options will be populated dynamically -->
+                </div>
+                <button class="clear-filters-btn" style="margin-top: 10px; padding: 8px 16px; border: none; background: #999; color: white; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: 600;">Clear</button>
+            </div>
+        </div>
+        <div class="filter-card-wrapper">
+            <div class="filter-card" data-category="Sushi">
+                <div class="filter-thumb">🍣</div>
+                <div class="filter-name">Sushi</div>
+            </div>
+            <div class="variety-filters-container" style="display: none;">
+                <div style="margin-bottom: 10px; font-size: 14px; font-weight: 600; color: #333;" class="category-label"></div>
+                <div class="variety-filters">
+                    <!-- Options will be populated dynamically -->
+                </div>
+                <button class="clear-filters-btn" style="margin-top: 10px; padding: 8px 16px; border: none; background: #999; color: white; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: 600;">Clear</button>
+            </div>
+        </div>
+        <div class="filter-card-wrapper">
+            <div class="filter-card" data-category="Healthy">
+                <div class="filter-thumb">🥗</div>
+                <div class="filter-name">Healthy</div>
+            </div>
+            <div class="variety-filters-container" style="display: none;">
+                <div style="margin-bottom: 10px; font-size: 14px; font-weight: 600; color: #333;" class="category-label"></div>
+                <div class="variety-filters">
+                    <!-- Options will be populated dynamically -->
+                </div>
+                <button class="clear-filters-btn" style="margin-top: 10px; padding: 8px 16px; border: none; background: #999; color: white; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: 600;">Clear</button>
+            </div>
+        </div>
+        <div class="filter-card-wrapper">
+            <div class="filter-card" data-category="Burgers">
+                <div class="filter-thumb">🍔</div>
+                <div class="filter-name">Burgers</div>
+            </div>
+            <div class="variety-filters-container" style="display: none;">
+                <div style="margin-bottom: 10px; font-size: 14px; font-weight: 600; color: #333;" class="category-label"></div>
+                <div class="variety-filters">
+                    <!-- Options will be populated dynamically -->
+                </div>
+                <button class="clear-filters-btn" style="margin-top: 10px; padding: 8px 16px; border: none; background: #999; color: white; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: 600;">Clear</button>
+            </div>
+        </div>
+        <div class="filter-card-wrapper">
+            <div class="filter-card" data-category="Asian">
+                <div class="filter-thumb">🍜</div>
+                <div class="filter-name">Asian</div>
+            </div>
+            <div class="variety-filters-container" style="display: none;">
+                <div style="margin-bottom: 10px; font-size: 14px; font-weight: 600; color: #333;" class="category-label"></div>
+                <div class="variety-filters">
+                    <!-- Options will be populated dynamically -->
+                </div>
+                <button class="clear-filters-btn" style="margin-top: 10px; padding: 8px 16px; border: none; background: #999; color: white; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: 600;">Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title">Dishes</div>
+    <div class="dishes-grid" id="dishes-grid">
+        {% for dish in dishes %}
+        <div class="dish-card" data-category="{{ dish.category.name }}" data-variety="{{ dish.variety }}">
+            <div class="dish-image">
+                {# Ramen #}
+                {% if dish.name|lower == "tonkotsu ramen" or dish.name|lower == "ramen" %}
+                    <img src="{% static 'image/ramen.jpg' %}" alt="{{ dish.name }}">
+                
+                {# Sushi (generic / salmon set) #}
+                {% elif dish.name|lower == "salmon sushi set" or dish.name|lower == "sushi" %}
+                    <img src="{% static 'image/sushi.jpg' %}" alt="{{ dish.name }}">
+                
+                {# Chicken sushi #}
+                {% elif dish.name|lower == "chicken sushi" %}
+                    <img src="{% static 'image/chickensushi.avif' %}" alt="{{ dish.name }}">
+                
+                {# Hot dog #}
+                {% elif dish.name|lower == "hot dog" or dish.name|lower == "hotdog" %}
+                    <img src="{% static 'image/hotdog.avif' %}" alt="{{ dish.name }}">
+                
+                {# Kothey momo #}
+                {% elif dish.name|lower == "kothey momo" or dish.name|lower == "kothey momo (chicken)" or dish.name|lower == "kothey momo (veg)" %}
+                    <img src="{% static 'image/Kotheymomo.avif' %}" alt="{{ dish.name }}">
+                
+                {# Default: try to load by exact name as .jpg #}
+                {% else %}
+                    <img src="{% static 'image/' %}{{ dish.name }}.jpg" alt="{{ dish.name }}">
+                {% endif %}
+            </div>
+
+            <div class="dish-info">
+                <div class="dish-name">{{ dish.name }}</div>
+                <div class="dish-description">{% if dish.description %}{{ dish.description }}{% else %}Delicious {{ dish.name }}{% endif %}</div>
+                <div class="dish-footer">
+                    <div class="dish-price">Rs. {{ dish.price }}</div>
+                    <button class="add-btn" data-item-id="{{ dish.id }}">Add to Cart</button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Cart side panel -->
+<div class="cart-overlay" id="cart-overlay">
+    <div class="cart-panel">
+        <div class="cart-header">
+            <div class="cart-header-top">
+                <div class="cart-title">Order</div>
+                <button class="cart-close-btn" id="cart-close-btn">&times;</button>
+            </div>
+            <div class="order-number" id="order-number">Order #00001</div>
+            <div class="order-modes">
+                <button class="order-mode-btn active" data-mode="dinein">Dine In</button>
+                <button class="order-mode-btn" data-mode="togo">To Go</button>
+                <button class="order-mode-btn" data-mode="split">Bill Split</button>
+            </div>
+        </div>
+        <div class="cart-body" id="cart-items">
+            <!-- items injected here -->
+        </div>
+        <div class="cart-footer">
+            <div class="cart-summary-line">
+                <span>Total</span>
+                <span id="cart-total">Rs. 0</span>
+            </div>
+            <div class="split-input-row" id="split-row">
+                <div>
+                    <div style="margin-bottom: 8px;">
+                        <span>Split between</span>
+                        <div style="display: inline-flex; align-items: center; gap: 8px; margin-left: 8px;">
+                            <input type="number" id="split-count" min="2" value="2" style="width: 60px; padding: 3px 4px; border-radius: 3px; border: 1px solid #ccc;">
+                            <span>people</span>
+                        </div>
+                    </div>
+                    <div id="split-names-container" style="margin-top: 10px; margin-bottom: 8px;"></div>
+                    <div id="split-items-list" style="font-size: 12px; color: #666; margin-top: 6px;"></div>
+                </div>
+            </div>
+            <button class="checkout-btn">Check Out</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Precomputed static image URLs for use in JS
+    const STATIC_IMAGE_BASE = "{% static 'image/' %}";
+    const IMG_RAMEN = "{% static 'image/ramen.jpg' %}";
+    const IMG_SUSHI = "{% static 'image/sushi.jpg' %}";
+    const IMG_CHICKEN_SUSHI = "{% static 'image/chickensushi.avif' %}";
+    const IMG_HOTDOG = "{% static 'image/hotdog.avif' %}";
+    const IMG_KOTHEY = "{% static 'image/Kotheymomo.avif' %}";
+
+    function getItemImage(name) {
+        if (!name) return STATIC_IMAGE_BASE + "SMART.png";
+        const lower = name.toLowerCase();
+
+        if (lower === "tonkotsu ramen" || lower === "ramen") return IMG_RAMEN;
+        if (lower === "salmon sushi set" || lower === "sushi") return IMG_SUSHI;
+        if (lower === "chicken sushi") return IMG_CHICKEN_SUSHI;
+        if (lower === "hot dog" || lower === "hotdog") return IMG_HOTDOG;
+        if (lower.startsWith("kothey momo")) return IMG_KOTHEY;
+
+        // fallback try name.jpg
+        return STATIC_IMAGE_BASE + name + ".jpg";
+    }
+
+    // --- CSRF helper ---
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    const cartState = {}; // id -> {id, name, price, quantity, image}
+    let currentMode = 'dinein';
+
+    // --- Attach Add‑to‑Cart behaviour ---
+    function attachAddToCartListeners() {
+        document.querySelectorAll('.add-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const itemId = this.dataset.itemId;
+                if (!itemId) {
+                    alert('This item is not available in the database.');
+                    return;
+                }
+
+                const originalText = this.textContent;
+                this.disabled = true;
+                this.textContent = 'Adding...';
+
+                fetch('{% url "add_to_cart" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken'),
+                    },
+                    body: JSON.stringify({ item_id: itemId, quantity: 1 }),
+                })
+                .then(async (response) => {
+                    // Try to parse JSON if present
+                    let data = null;
+                    try {
+                        data = await response.json();
+                    } catch (e) {
+                        // Non‑JSON response (e.g. HTML error page)
+                    }
+
+                    if (!response.ok) {
+                        const msg = data && data.error
+                            ? data.error
+                            : 'Server returned an error (status ' + response.status + ').';
+                        throw new Error(msg);
+                    }
+
+                    return data || {};
+                })
+                .then(data => {
+                    if (data.success) {
+                        // Update cart badge
+                        let cartCountEl = document.getElementById('cart-count');
+                        if (cartCountEl) {
+                            cartCountEl.textContent = data.cart_count;
+                        } else if (data.cart_count > 0) {
+                            const cartLink = document.querySelector('.cart-badge');
+                            if (cartLink) {
+                                const badge = document.createElement('span');
+                                badge.id = 'cart-count';
+                                badge.className = 'cart-count';
+                                badge.textContent = data.cart_count;
+                                cartLink.appendChild(badge);
+                            }
+                        }
+
+                        // Update local cart panel
+                        if (data.item) {
+                            addItemToCartUI(data.item.id, data.item.name, data.item.price);
+                        }
+
+                        this.textContent = 'Added!';
+                        setTimeout(() => {
+                            this.textContent = originalText;
+                            this.disabled = false;
+                        }, 800);
+                    } else {
+                        alert(data.error || 'Failed to add item to cart.');
+                        this.textContent = originalText;
+                        this.disabled = false;
+                    }
+                })
+                .catch((err) => {
+                    alert(err.message || 'An error occurred. Please try again.');
+                    this.textContent = originalText;
+                    this.disabled = false;
+                });
+            });
+        });
+    }
+
+    function addItemToCartUI(id, name, price) {
+        if (!cartState[id]) {
+            cartState[id] = {
+                id,
+                name,
+                price: parseFloat(price),
+                quantity: 0,
+                image: getItemImage(name),
+            };
+        }
+        cartState[id].quantity += 1;
+        renderCartItems();
+
+        const overlay = document.getElementById('cart-overlay');
+        overlay.classList.add('active');
+    }
+
+    function renderCartItems() {
+        const container = document.getElementById('cart-items');
+        const items = Object.values(cartState);
+
+        if (!container) return;
+
+        if (!items.length) {
+            container.innerHTML = '<div style="padding:20px;color:#777;font-size:14px;">Your cart is empty.</div>';
+        } else {
+            container.innerHTML = items.map(item => `
+                <div class="cart-item-row" data-item-id="${item.id}">
+                    <div class="cart-item-thumb" style="background-image:url('${item.image}');background-size:cover;background-position:center;"></div>
+                    <div>
+                        <div class="cart-item-name">${item.name}</div>
+                        <div class="cart-item-price">Rs. ${item.price}</div>
+                    </div>
+                    <div class="cart-qty">
+                        <button class="cart-qty-plus">+</button>
+                        <span>${item.quantity}</span>
+                        <button class="cart-qty-minus">−</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Bind qty controls
+        container.querySelectorAll('.cart-item-row').forEach(row => {
+            const id = row.dataset.itemId;
+            const plus = row.querySelector('.cart-qty-plus');
+            const minus = row.querySelector('.cart-qty-minus');
+
+            plus.addEventListener('click', () => {
+                cartState[id].quantity += 1;
+                renderCartItems();
+            });
+
+            minus.addEventListener('click', () => {
+                cartState[id].quantity -= 1;
+                if (cartState[id].quantity <= 0) {
+                    delete cartState[id];
+                }
+                renderCartItems();
+            });
+        });
+
+        updateTotals();
+    }
+
+    // Store split names and emails to preserve when count changes
+    const splitNames = {};
+    const splitEmails = {};
+
+    function updateTotals() {
+        const totalEl = document.getElementById('cart-total');
+        const splitRow = document.getElementById('split-row');
+        const splitCountInput = document.getElementById('split-count');
+        const splitItemsList = document.getElementById('split-items-list');
+        const splitNamesContainer = document.getElementById('split-names-container');
+
+        const items = Object.values(cartState);
+        const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+        totalEl.textContent = 'Rs. ' + total.toFixed(2);
+
+        if (currentMode === 'split' && total > 0) {
+            splitRow.style.display = 'flex';
+            const count = Math.max(2, parseInt(splitCountInput.value || '2', 10));
+            const perPerson = total / count;
+            
+            // Save existing names and emails before clearing
+            const existingInputs = splitNamesContainer.querySelectorAll('.split-name-input, .split-email-input');
+            existingInputs.forEach(input => {
+                const index = input.dataset.personIndex;
+                if (input.classList.contains('split-name-input') && input.value.trim()) {
+                    splitNames[index] = input.value.trim();
+                } else if (input.classList.contains('split-email-input') && input.value.trim()) {
+                    splitEmails[index] = input.value.trim();
+                }
+            });
+            
+            // Create name and email inputs for each person
+            splitNamesContainer.innerHTML = '';
+            for (let i = 1; i <= count; i++) {
+                const participantRow = document.createElement('div');
+                participantRow.className = 'split-participant-row';
+                const savedName = splitNames[i] || '';
+                const savedEmail = splitEmails[i] || '';
+                participantRow.innerHTML = `
+                    <div style="margin-bottom: 6px;">
+                        <input type="text" class="split-name-input" id="split-name-${i}" placeholder="Person ${i} name" data-person-index="${i}" value="${savedName}">
+                    </div>
+                    <div style="margin-bottom: 6px;">
+                        <input type="email" class="split-email-input" id="split-email-${i}" placeholder="Person ${i} email" data-person-index="${i}" value="${savedEmail}">
+                    </div>
+                    <div class="split-name-row">
+                        <span class="split-name-label">Amount:</span>
+                        <span class="split-name-amount">Rs. ${perPerson.toFixed(2)}</span>
+                    </div>
+                `;
+                splitNamesContainer.appendChild(participantRow);
+                
+                // Add event listeners to save name and email when changed
+                const nameInput = participantRow.querySelector(`#split-name-${i}`);
+                const emailInput = participantRow.querySelector(`#split-email-${i}`);
+                
+                nameInput.addEventListener('input', function() {
+                    splitNames[this.dataset.personIndex] = this.value.trim();
+                });
+                
+                emailInput.addEventListener('input', function() {
+                    splitEmails[this.dataset.personIndex] = this.value.trim();
+                });
+            }
+            
+            // Show item names in the split section
+            const itemNames = items.map(item => {
+                if (item.quantity > 1) {
+                    return `${item.name} (×${item.quantity})`;
+                }
+                return item.name;
+            });
+            splitItemsList.textContent = 'Items: ' + itemNames.join(', ');
+        } else {
+            splitRow.style.display = 'none';
+            if (splitItemsList) splitItemsList.textContent = '';
+            if (splitNamesContainer) splitNamesContainer.innerHTML = '';
+            // Clear saved names and emails when not in split mode
+            Object.keys(splitNames).forEach(key => delete splitNames[key]);
+            Object.keys(splitEmails).forEach(key => delete splitEmails[key]);
+        }
+    }
+
+    function setupCartPanel() {
+        const overlay = document.getElementById('cart-overlay');
+        const closeBtn = document.getElementById('cart-close-btn');
+        const cartBadge = document.querySelector('.cart-badge');
+        const modeButtons = document.querySelectorAll('.order-mode-btn');
+        const splitCountInput = document.getElementById('split-count');
+        const orderNumberEl = document.getElementById('order-number');
+
+        // simple random order number for UI only
+        const randomNum = Math.floor(Math.random() * 90000) + 10000;
+        orderNumberEl.textContent = 'Order #' + randomNum;
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => overlay.classList.remove('active'));
+        }
+
+        if (cartBadge) {
+            cartBadge.addEventListener('click', (e) => {
+                e.preventDefault();
+                overlay.classList.add('active');
+                renderCartItems();
+            });
+        }
+
+        modeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMode = btn.dataset.mode;
+                updateTotals();
+            });
+        });
+
+        if (splitCountInput) {
+            splitCountInput.addEventListener('input', updateTotals);
+        }
+
+        // Setup checkout button
+        const checkoutBtn = document.querySelector('.checkout-btn');
+        if (checkoutBtn) {
+            checkoutBtn.addEventListener('click', handleCheckout);
+        }
+    }
+
+    function handleCheckout() {
+        const items = Object.values(cartState);
+        
+        if (items.length === 0) {
+            alert('Your cart is empty. Please add items before checkout.');
+            return;
+        }
+
+        // Prepare order data
+        const orderData = {
+            mode: currentMode,
+            items: items.map(item => ({
+                id: item.id,
+                quantity: item.quantity
+            }))
+        };
+
+        // If split mode, collect participant information
+        if (currentMode === 'split') {
+            const splitCount = parseInt(document.getElementById('split-count').value || '2', 10);
+            const participants = [];
+            
+            for (let i = 1; i <= splitCount; i++) {
+                const nameInput = document.getElementById(`split-name-${i}`);
+                const emailInput = document.getElementById(`split-email-${i}`);
+                
+                const name = nameInput ? nameInput.value.trim() : '';
+                const email = emailInput ? emailInput.value.trim() : '';
+                
+                if (!name || !email) {
+                    alert(`Please provide name and email for Person ${i}`);
+                    return;
+                }
+                
+                // Basic email validation
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(email)) {
+                    alert(`Please provide a valid email for Person ${i}`);
+                    return;
+                }
+                
+                participants.push({ name, email });
+            }
+            
+            orderData.number_of_people = splitCount;
+            orderData.participants = participants;
+        }
+
+        // Disable checkout button and show loading
+        const checkoutBtn = document.querySelector('.checkout-btn');
+        const originalText = checkoutBtn.textContent;
+        checkoutBtn.disabled = true;
+        checkoutBtn.textContent = 'Processing...';
+
+        // Send checkout request
+        fetch('{% url "checkout" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+            credentials: 'include',
+            body: JSON.stringify(orderData),
+        })
+        .then(async (response) => {
+            // Check if response is HTML (payment page) or JSON (error)
+            const contentType = response.headers.get('content-type');
+            
+            if (response.ok && contentType && contentType.includes('text/html')) {
+                // HTML response - payment page
+                const html = await response.text();
+                document.open();
+                document.write(html);
+                document.close();
+                return null;
+            } else if (response.ok) {
+                // Try JSON response
+                try {
+                    return await response.json();
+                } catch (e) {
+                    throw new Error('Unexpected response format');
+                }
+            } else {
+                // Error response
+                let data = null;
+                try {
+                    data = await response.json();
+                } catch (e) {
+                    // Non-JSON error response
+                }
+                const errorMsg = data && data.error ? data.error : `Server error (status ${response.status})`;
+                throw new Error(errorMsg);
+            }
+        })
+        .then(data => {
+            if (data === null) {
+                // HTML response handled above
+                return;
+            }
+            
+            if (data && data.success) {
+                // Show success message
+                let message = data.message || 'Order placed successfully!';
+                if (currentMode === 'split' && data.notification_errors && data.notification_errors.length > 0) {
+                    message += '\n\nNote: Some notifications failed to send:\n' + data.notification_errors.join('\n');
+                }
+                alert(message);
+                
+                // Clear cart
+                Object.keys(cartState).forEach(key => delete cartState[key]);
+                renderCartItems();
+                
+                // Close cart panel
+                document.getElementById('cart-overlay').classList.remove('active');
+                
+                // Update cart count
+                const cartCountEl = document.getElementById('cart-count');
+                if (cartCountEl) {
+                    cartCountEl.textContent = '0';
+                }
+            } else {
+                alert(data.error || 'Failed to place order. Please try again.');
+            }
+        })
+        .catch((err) => {
+            alert(err.message || 'An error occurred. Please try again.');
+            checkoutBtn.disabled = false;
+            checkoutBtn.textContent = originalText;
+        })
+        .finally(() => {
+            if (checkoutBtn.disabled) {
+                checkoutBtn.disabled = false;
+                checkoutBtn.textContent = originalText;
+            }
+        });
+    }
+
+    // ========== Category Filter Functionality ==========
+    const varietyOptions = {
+        'veg': { label: '🥦 Vegetarian', value: 'veg' },
+        'chicken': { label: '🍗 Chicken', value: 'chicken' },
+        'cheese': { label: '🧀 Cheese', value: 'cheese' },
+        'beef': { label: '🥩 Beef', value: 'beef' },
+        'seafood': { label: '🦐 Seafood', value: 'seafood' },
+        'vegan': { label: '🌱 Vegan', value: 'vegan' },
+    };
+
+    let selectedCategory = null;
+    let selectedVariety = null;
+
+    function setupCategoryFilters() {
+        const filterCards = document.querySelectorAll('.filter-card');
+
+        filterCards.forEach(card => {
+            card.addEventListener('click', function () {
+                const category = this.dataset.category;
+                const wrapper = this.closest('.filter-card-wrapper');
+                const varietyContainer = wrapper.querySelector('.variety-filters-container');
+                const varietyFiltersDiv = wrapper.querySelector('.variety-filters');
+                const categoryLabel = wrapper.querySelector('.category-label');
+
+                // Close all other variety containers
+                document.querySelectorAll('.variety-filters-container').forEach(container => {
+                    if (container !== varietyContainer) {
+                        container.style.display = 'none';
+                    }
+                });
+                document.querySelectorAll('.filter-card').forEach(c => {
+                    if (c !== this) {
+                        c.classList.remove('active');
+                    }
+                });
+
+                // Toggle category selection
+                if (selectedCategory === category) {
+                    // Deselect if clicking the same category
+                    selectedCategory = null;
+                    selectedVariety = null;
+                    this.classList.remove('active');
+                    varietyContainer.style.display = 'none';
+                    filterDishes(null, null);
+                } else {
+                    // Select new category
+                    selectedCategory = category;
+                    selectedVariety = null;
+                    this.classList.add('active');
+                    categoryLabel.textContent = `Select type for ${category}:`;
+                    
+                    // Populate variety options
+                    varietyFiltersDiv.innerHTML = Object.entries(varietyOptions).map(([key, option]) => 
+                        `<button class="variety-btn" data-variety="${option.value}">${option.label}</button>`
+                    ).join('');
+                    
+                    varietyContainer.style.display = 'block';
+                    
+                    // Attach event listeners to variety buttons
+                    varietyFiltersDiv.querySelectorAll('.variety-btn').forEach(btn => {
+                        btn.addEventListener('click', function (e) {
+                            e.stopPropagation();
+                            const variety = this.dataset.variety;
+                            
+                            // Toggle variety selection
+                            if (selectedVariety === variety) {
+                                selectedVariety = null;
+                                this.classList.remove('active');
+                                filterDishes(selectedCategory, null);
+                            } else {
+                                selectedVariety = variety;
+                                varietyFiltersDiv.querySelectorAll('.variety-btn').forEach(b => b.classList.remove('active'));
+                                this.classList.add('active');
+                                filterDishes(selectedCategory, variety);
+                            }
+                        });
+                    });
+                    
+                    // Filter dishes by category only (no variety filter yet)
+                    filterDishes(selectedCategory, null);
+                }
+            });
+        });
+
+        // Clear buttons
+        document.querySelectorAll('.clear-filters-btn').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const wrapper = this.closest('.filter-card-wrapper');
+                const filterCard = wrapper.querySelector('.filter-card');
+                const varietyContainer = wrapper.querySelector('.variety-filters-container');
+                const varietyFiltersDiv = wrapper.querySelector('.variety-filters');
+
+                selectedCategory = null;
+                selectedVariety = null;
+                filterCard.classList.remove('active');
+                varietyContainer.style.display = 'none';
+                varietyFiltersDiv.querySelectorAll('.variety-btn').forEach(b => b.classList.remove('active'));
+                filterDishes(null, null);
+            });
+        });
+    }
+
+    function filterDishes(category, variety) {
+        const disheGrid = document.getElementById('dishes-grid');
+        if (!disheGrid) return;
+
+        const dishCards = disheGrid.querySelectorAll('.dish-card');
+        let visibleCount = 0;
+
+        dishCards.forEach(card => {
+            let show = true;
+
+            // Check if card has data-category or data-variety attributes
+            const cardCategory = card.dataset.category;
+            const cardVariety = card.dataset.variety;
+
+            if (category) {
+                // If filtering by category, show only matching
+                show = show && (cardCategory === category);
+            }
+
+            if (variety && show) {
+                // If filtering by variety, show only matching
+                show = show && (cardVariety === variety);
+            }
+
+            if (show) {
+                card.style.display = '';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        // Show "no results" message if no dishes match
+        if (visibleCount === 0 && (category || variety)) {
+            if (!document.getElementById('no-results-msg')) {
+                const msg = document.createElement('div');
+                msg.id = 'no-results-msg';
+                msg.style.cssText = 'grid-column: 1 / -1; padding: 40px; text-align: center; color: #999; font-size: 16px;';
+                msg.textContent = `No items found${category ? ` for ${category}` : ''}${variety ? ` with ${variety}` : ''}.`;
+                disheGrid.appendChild(msg);
+            }
+        } else {
+            const noResultsMsg = document.getElementById('no-results-msg');
+            if (noResultsMsg) noResultsMsg.remove();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        attachAddToCartListeners();
+        setupCartPanel();
+        setupCategoryFilters();
+    });
+</script>
+</body>
+</html>
