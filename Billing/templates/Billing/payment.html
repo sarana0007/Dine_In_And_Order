@@ -271,6 +271,25 @@
 
         <div class="payment-status error" id="paymentStatus"></div>
 
+        <!-- Chef Confirmation Status -->
+        {% if not is_confirmed %}
+        <div style="background: #fff3cd; border-left: 4px solid #ff9800; padding: 15px; border-radius: 8px; margin: 20px 0; color: #856404; font-weight: 600; display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 20px;">⏳</span>
+            <div style="text-align: left;">
+                <strong>Waiting for Chef Confirmation</strong><br>
+                <span style="font-size: 12px; font-weight: normal;">The kitchen is reviewing your order. Payment will be available once confirmed.</span>
+            </div>
+        </div>
+        {% else %}
+        <div style="background: #d4edda; border-left: 4px solid #28a745; padding: 15px; border-radius: 8px; margin: 20px 0; color: #155724; font-weight: 600; display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 20px;">✓</span>
+            <div style="text-align: left;">
+                <strong>Order Confirmed!</strong><br>
+                <span style="font-size: 12px; font-weight: normal;">Chef has confirmed your order. You can proceed to payment.</span>
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Customer Info -->
         <div class="customer-info">
             <div class="customer-info-label">Customer Name</div>
@@ -337,7 +356,11 @@
 
         <!-- Action Buttons -->
         <div class="action-buttons">
+            {% if is_confirmed %}
             <button class="btn btn-primary" onclick="completePayment()">✓ Payment Done</button>
+            {% else %}
+            <button class="btn btn-primary" disabled style="opacity: 0.5; cursor: not-allowed;" title="Waiting for chef confirmation">✓ Awaiting Confirmation...</button>
+            {% endif %}
             <button class="btn btn-secondary" onclick="goBack()">← Back to Menu</button>
         </div>
 
@@ -389,6 +412,23 @@
                     statusEl.style.display = 'none';
                 }, 5000);
             }
+
+            // Auto-check for order confirmation every 5 seconds if not yet confirmed
+            {% if not is_confirmed %}
+            const orderId = {{ order_id }};
+            const confirmationCheckInterval = setInterval(() => {
+                fetch(`/billing/order/${orderId}/status/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.is_confirmed) {
+                            console.log('Order confirmed! Refreshing page...');
+                            clearInterval(confirmationCheckInterval);
+                            location.reload();
+                        }
+                    })
+                    .catch(error => console.log('Checking for confirmation...'));
+            }, 5000);
+            {% endif %}
         });
     </script>
 </body>

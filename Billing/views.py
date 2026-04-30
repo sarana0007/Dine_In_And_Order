@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.shortcuts import redirect, get_object_or_404, render
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.conf import settings
@@ -76,8 +76,12 @@ def google_callback(request):
 @require_POST
 def checkout(request):
     """Handle checkout and bill splitting with notifications"""
+    # Check if user is authenticated
     if not request.user.is_authenticated:
-        return JsonResponse({'error': 'Authentication required'}, status=401)
+        return JsonResponse({
+            'error': 'Please login to checkout',
+            'login_required': True
+        }, status=401)
     
     try:
         data = json.loads(request.body)
@@ -96,15 +100,36 @@ def checkout(request):
         
         # Create order
         with transaction.atomic():
-            order = Order.objects.create(
-                user=request.user,
-                table_number=table_number
-            )
-            
-            # Create order items
+            # Calculate total amount first
             total_amount = Decimal('0.00')
             order_items_list = []
             
+            # We need to calculate total before creating order
+            for item_data in items:
+                item_id = item_data.get('id')
+                quantity = int(item_data.get('quantity', 1))
+                
+                try:
+                    menu_item = MenuItem.objects.get(id=item_id)
+                    total_amount += Decimal(str(menu_item.price)) * quantity
+                    order_items_list.append({
+                        'name': menu_item.name,
+                        'quantity': quantity,
+                        'price': float(menu_item.price)
+                    })
+                except MenuItem.DoesNotExist:
+                    continue
+            
+            # Create order with total_amount
+            order = Order.objects.create(
+                user=request.user,
+                table_number=table_number,
+                status='PENDING',
+                total_amount=total_amount,  # Save total amount for payment later
+                payment_status='UNPAID'  # Payment starts as unpaid
+            )
+            
+            # Create order items
             for item_data in items:
                 item_id = item_data.get('id')
                 quantity = int(item_data.get('quantity', 1))
@@ -116,12 +141,6 @@ def checkout(request):
                         item=menu_item,
                         quantity=quantity
                     )
-                    total_amount += Decimal(str(menu_item.price)) * quantity
-                    order_items_list.append({
-                        'name': menu_item.name,
-                        'quantity': quantity,
-                        'price': float(menu_item.price)
-                    })
                 except MenuItem.DoesNotExist:
                     continue
             
@@ -197,6 +216,7 @@ def checkout(request):
                 # Redirect to payment page
                 context = {
                     'order_id': order.id,
+                    'order': order,
                     'total_amount': total_amount,
                     'order_items': order_items_list,
                     'timestamp': timezone.now(),
@@ -204,7 +224,8 @@ def checkout(request):
                     'is_bill_split': True,
                     'bill_split': bill_split,
                     'participants': participants,
-                    'amount_per_person': total_amount / number_of_people
+                    'amount_per_person': total_amount / number_of_people,
+                    'is_confirmed': order.is_confirmed
                 }
                 return render(request, 'Billing/payment.html', context)
             
@@ -217,10 +238,12 @@ def checkout(request):
                 # Redirect to payment page
                 context = {
                     'order_id': order.id,
+                    'order': order,
                     'total_amount': total_amount,
                     'order_items': order_items_list,
                     'timestamp': timezone.now(),
-                    'user': request.user
+                    'user': request.user,
+                    'is_confirmed': order.is_confirmed
                 }
                 return render(request, 'Billing/payment.html', context)
     
@@ -258,20 +281,65 @@ Smart Dine & Order Team
     
     # Get email settings
     from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@dineinandorder.com')
+    recipient_email = participant.email.strip()
     
-    logger.info(f"Attempting to send bill split notification email to {participant.email}")
-    logger.debug(f"Email content:\nSubject: {subject}\nTo: {participant.email}\nMessage preview: {message[:100]}...")
+    logger.info(f"Attempting to send bill split notification email to {recipient_email}")
+    logger.debug(f"Email content:\nSubject: {subject}\nTo: {recipient_email}\nMessage preview: {message[:100]}...")
     
+    # Validate email format
+    if not recipient_email or '@' not in recipient_email:
+        error_msg = f"Invalid email address: {recipient_email}"
+        logger.error(error_msg)
+        raise ValueError(error_msg)
+    
+    max_retries = 3
+    retry_count = 0
+    last_error = None
+    
+    while retry_count < max_retries:
+        try:
+            send_mail(
+                subject,
+                message,
+                from_email,
+                [recipient_email],
+                fail_silently=False,
+            )
+            logger.info(f"✅ Successfully sent notification email to {recipient_email}")
+            return True
+        except Exception as e:
+            retry_count += 1
+            last_error = str(e)
+            logger.warning(f"Email send attempt {retry_count}/{max_retries} failed for {recipient_email}: {str(e)}")
+            
+            if retry_count < max_retries:
+                import time
+                wait_time = 2 ** retry_count  # Exponential backoff: 2, 4, 8 seconds
+                logger.info(f"Retrying in {wait_time} seconds...")
+                time.sleep(wait_time)
+            else:
+                logger.error(f"❌ Failed to send email to {recipient_email} after {max_retries} attempts. Last error: {last_error}", exc_info=True)
+                raise Exception(f"Failed to send email to {recipient_email}: {last_error}")
+
+
+@require_http_methods(["GET"])
+def order_status(request, order_id):
+    """API endpoint: Check if an order has been confirmed by the chef"""
     try:
-        send_mail(
-            subject,
-            message,
-            from_email,
-            [participant.email],
-            fail_silently=False,
-        )
-        logger.info(f"Successfully sent notification email to {participant.email}")
+        order = Order.objects.get(id=order_id)
+        return JsonResponse({
+            'success': True,
+            'order_id': order.id,
+            'is_confirmed': order.is_confirmed,
+            'status': order.status,
+        })
+    except Order.DoesNotExist:
+        return JsonResponse({
+            'success': False,
+            'error': 'Order not found'
+        }, status=404)
     except Exception as e:
-        # Log error but don't fail the transaction
-        logger.error(f"Error sending email to {participant.email}: {str(e)}", exc_info=True)
-        raise
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)

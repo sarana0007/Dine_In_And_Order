@@ -12,6 +12,10 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -48,6 +52,7 @@ INSTALLED_APPS = [
     'Dining',
     'Billing',
     'Payment',
+    'Kitchen',
 
     # Allauth apps
     'allauth',
@@ -69,9 +74,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'allauth.account.middleware.AccountMiddleware',  # <-- ADD THIS LINE
-    'django.middleware.csrf.CsrfViewMiddleware',
-
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 
@@ -163,9 +166,8 @@ AUTHENTICATION_BACKENDS = (
 )
 
 # Allauth settings
-ACCOUNT_EMAIL_REQUIRED = True
-ACCOUNT_USERNAME_REQUIRED = True
-ACCOUNT_AUTHENTICATION_METHOD = 'username_email'
+# Updated to use non-deprecated settings (Django-allauth 0.61+)
+ACCOUNT_SIGNUP_FIELDS = ['email', 'username', 'password1', 'password2']
 ACCOUNT_EMAIL_VERIFICATION = 'optional'
 
 # Redirects after login/logout
@@ -186,22 +188,32 @@ SOCIALACCOUNT_PROVIDERS = {
 }
 
 # Email Configuration
-# For development/testing, use console backend (emails print to console):
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-
-# For production with Gmail, use this configuration:
-# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-# EMAIL_HOST = 'smtp.gmail.com'
-# EMAIL_PORT = 587
-# EMAIL_USE_TLS = True
-# EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
-# EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-# You need to:
-# 1. Create an App Password in your Gmail account (https://myaccount.google.com/apppasswords)
-# 2. Set environment variables: EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
-# 3. Change EMAIL_BACKEND to smtp.EmailBackend above
-
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
+EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in ('1', 'true', 'yes')
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+# Gmail app passwords are often shown in 4-character groups. Remove spaces automatically.
+EMAIL_HOST_PASSWORD = EMAIL_HOST_PASSWORD.replace(' ', '').strip()
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@dineinandorder.com')
+
+# Choose backend automatically
+EMAIL_BACKEND = os.getenv('EMAIL_BACKEND')
+if not EMAIL_BACKEND:
+    if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
+        EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    elif DEBUG:
+        EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+    else:
+        EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+
+# DEBUG: Print email startup configuration (do not print secrets)
+print('=' * 80)
+print('EMAIL CONFIGURATION DEBUG:')
+print(f'EMAIL_BACKEND: {EMAIL_BACKEND}')
+print(f'EMAIL_HOST_USER: {EMAIL_HOST_USER or "❌ NOT SET"}')
+print(f'EMAIL_HOST_PASSWORD set: {bool(EMAIL_HOST_PASSWORD)}')
+print('=' * 80)
 
 # Logging Configuration - to see debug messages
 LOGGING = {
@@ -224,3 +236,41 @@ LOGGING = {
         },
     },
 }
+
+# CSRF Configuration
+CSRF_COOKIE_SECURE = False  # Set to True in production with HTTPS
+CSRF_COOKIE_HTTPONLY = False  # Allow JavaScript to access for AJAX
+
+# Dynamically include the machine's LAN IP so phones on the same network work
+def _get_lan_ip():
+    import socket
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(('8.8.8.8', 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return None
+
+_lan_ip = _get_lan_ip()
+CSRF_TRUSTED_ORIGINS = [
+    'http://127.0.0.1:8000',
+    'http://localhost:8000',
+    'http://127.0.0.1',
+    'http://localhost',
+]
+if _lan_ip:
+    CSRF_TRUSTED_ORIGINS += [
+        f'http://{_lan_ip}:8000',
+        f'http://{_lan_ip}',
+    ]
+
+CSRF_COOKIE_SAMESITE = 'Lax'
+
+# Session Configuration
+SESSION_COOKIE_SECURE = False  # Set to True in production with HTTPS
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+SESSION_COOKIE_AGE = 1209600  # 2 weeks

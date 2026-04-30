@@ -227,6 +227,7 @@
         <a href="{% url 'qr' %}" class="back-btn">Back</a>
     </div>
     
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
     <script>
         const video = document.getElementById('video');
         const canvas = document.getElementById('canvas');
@@ -237,6 +238,8 @@
         
         let scanning = false;
         let stream = null;
+        const barcodeDetectorSupported = 'BarcodeDetector' in window;
+        const jsQRSupported = typeof jsQR === 'function';
         
         function updateStatus(message, type = 'info') {
             statusMessage.textContent = message;
@@ -282,49 +285,86 @@
             updateStatus('Camera stopped');
         }
         
-        function scanQRCode() {
+        async function scanQRCode() {
             if (!scanning) return;
+            if (video.readyState !== video.HAVE_ENOUGH_DATA) {
+                requestAnimationFrame(scanQRCode);
+                return;
+            }
             
             try {
                 canvas.width = video.videoWidth;
                 canvas.height = video.videoHeight;
                 ctx.drawImage(video, 0, 0);
-                
-                const imageData = canvas.toDataURL('image/jpeg');
-                
-                // Send to backend for QR decoding
-                fetch('{% url "scan_qr_code" %}', {
+
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+                if (barcodeDetectorSupported) {
+                    try {
+                        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+                        const barcodes = await detector.detect(canvas);
+                        if (barcodes.length > 0) {
+                            const url = barcodes[0].rawValue;
+                            updateStatus('QR code detected! Redirecting...', 'success');
+                            stopScanning();
+                            setTimeout(() => window.location.href = url, 100);
+                            return;
+                        }
+                    } catch (detectorError) {
+                        console.warn('BarcodeDetector failed:', detectorError);
+                    }
+                }
+
+                if (jsQRSupported) {
+                    const code = jsQR(imageData.data, imageData.width, imageData.height);
+                    if (code && code.data) {
+                        updateStatus('QR code detected! Redirecting...', 'success');
+                        stopScanning();
+                        setTimeout(() => window.location.href = code.data, 100);
+                        return;
+                    }
+                }
+
+                if (!barcodeDetectorSupported && !jsQRSupported) {
+                    const imageDataUrl = canvas.toDataURL('image/jpeg');
+                    await sendImageToServer(imageDataUrl);
+                }
+            } catch (err) {
+                console.error('Scanning error:', err);
+            }
+
+            if (scanning) {
+                requestAnimationFrame(scanQRCode);
+            }
+        }
+
+        async function sendImageToServer(imageData) {
+            try {
+                const response = await fetch('{% url "scan_qr_code" %}', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRFToken': getCookie('csrftoken'),
                     },
                     body: JSON.stringify({ image: imageData })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        updateStatus('QR code detected! Redirecting...', 'success');
-                        stopScanning();
-                        // Redirect to the URL contained in the QR code
-                        setTimeout(() => {
-                            window.location.href = data.url;
-                        }, 500);
-                    } else {
-                        // Continue scanning
-                        setTimeout(() => scanQRCode(), 500);
-                    }
-                })
-                .catch(err => {
-                    // Continue scanning on error
-                    setTimeout(() => scanQRCode(), 500);
                 });
+
+                const data = await response.json();
+                if (data.success) {
+                    updateStatus('QR code detected! Redirecting...', 'success');
+                    stopScanning();
+                    setTimeout(() => {
+                        window.location.href = data.url;
+                    }, 500);
+                } else {
+                    setTimeout(() => scanQRCode(), 500);
+                }
             } catch (err) {
-                console.error('Scanning error:', err);
+                console.error('Server scan error:', err);
                 setTimeout(() => scanQRCode(), 500);
             }
         }
-        
+
         function handleFileUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -332,31 +372,50 @@
             updateStatus('Processing image...');
             
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = async function(e) {
                 const imageData = e.target.result;
-                
-                fetch('{% url "scan_qr_code" %}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': getCookie('csrftoken'),
-                    },
-                    body: JSON.stringify({ image: imageData })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        updateStatus('QR code detected! Redirecting...', 'success');
-                        setTimeout(() => {
-                            window.location.href = data.url;
-                        }, 500);
-                    } else {
-                        updateStatus(data.error || 'No QR code found', 'error');
+
+                const img = new Image();
+                img.src = imageData;
+                img.onload = async function() {
+                    if (barcodeDetectorSupported) {
+                        try {
+                            const detector = new BarcodeDetector({ formats: ['qr_code'] });
+                            const barcodes = await detector.detect(img);
+                            if (barcodes.length > 0) {
+                                updateStatus('QR code detected! Redirecting...', 'success');
+                                setTimeout(() => window.location.href = barcodes[0].rawValue, 100);
+                                return;
+                            }
+                        } catch (detectorError) {
+                            console.warn('BarcodeDetector failed for uploaded image:', detectorError);
+                        }
                     }
-                })
-                .catch(err => {
-                    updateStatus('Error: ' + err.message, 'error');
-                });
+
+                    if (jsQRSupported) {
+                        const tempCanvas = document.createElement('canvas');
+                        const tempCtx = tempCanvas.getContext('2d');
+                        tempCanvas.width = img.width;
+                        tempCanvas.height = img.height;
+                        tempCtx.drawImage(img, 0, 0);
+                        const imageDataObj = tempCtx.getImageData(0, 0, img.width, img.height);
+                        const code = jsQR(imageDataObj.data, imageDataObj.width, imageDataObj.height);
+                        if (code && code.data) {
+                            updateStatus('QR code detected! Redirecting...', 'success');
+                            setTimeout(() => window.location.href = code.data, 100);
+                            return;
+                        }
+                    }
+
+                    if (!barcodeDetectorSupported && !jsQRSupported) {
+                        await sendImageToServer(imageData);
+                    } else {
+                        updateStatus('No QR code found in the uploaded image.', 'error');
+                    }
+                };
+                img.onerror = function() {
+                    updateStatus('Unable to read uploaded image.', 'error');
+                };
             };
             reader.readAsDataURL(file);
         }

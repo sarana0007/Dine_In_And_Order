@@ -4,14 +4,15 @@ from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login, logout
 from django import forms
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie, csrf_protect
 from django.views.decorators.http import require_POST
 from django.db.models import Q
 import json
 import requests
 import base64
+import binascii
 import io
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 # Try importing pyzbar for QR code detection
 try:
@@ -48,20 +49,33 @@ class RegisterForm(forms.ModelForm):
             self.add_error('password_confirm', "Passwords do not match")
 
 # Views
+@csrf_protect
+@ensure_csrf_cookie
 def register_view(request):
     if request.method == "POST":
-        form = RegisterForm(request.POST)
-        if form.is_valid():
-            user = User.objects.create_user(
-                username=form.cleaned_data['username'],
-                email=form.cleaned_data['email'],
-                password=form.cleaned_data['password']
-            )
-            login(request, user)  # Log the user in after registration
-            return redirect('home')
-    else:
-        form = RegisterForm()
-    return render(request, 'Registration/register.html', {'form': form})
+        username = request.POST.get('username')
+        email = request.POST.get('email')
+        password = request.POST.get('password')
+        password_confirm = request.POST.get('password_confirm')
+        
+        # Validate passwords match
+        if password != password_confirm:
+            return render(request, 'Registration/register.html', {'error': 'Passwords do not match'})
+        
+        # Check if user exists
+        if User.objects.filter(username=username).exists():
+            return render(request, 'Registration/register.html', {'error': 'Username already exists'})
+        
+        # Create user
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password
+        )
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+        return redirect('home')
+    
+    return render(request, 'Registration/register.html')
 
 def login_view(request):
     if request.method == "POST":
@@ -69,7 +83,7 @@ def login_view(request):
         password = request.POST.get('password')
         user = authenticate(request, username=username, password=password)
         if user:
-            login(request, user)
+            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             return redirect('home')
         else:
             return render(request, 'Registration/login.html', {'error': 'Invalid credentials'})
@@ -81,25 +95,41 @@ def logout_view(request):
 
 def qr_view(request):
     """QR code page for Dine In"""
-    # Get the host from request
-    host = request.get_host()
-    
-    # If it's localhost/127.0.0.1, try to get the actual machine IP
-    if 'localhost' in host or '127.0.0.1' in host:
-        import socket
+    import socket
+
+    port = request.get_port()
+    scheme = request.scheme
+
+    def _get_local_network_ip():
+        """Always returns the machine's LAN IP so phones on the same network can connect."""
+        s = None
         try:
-            # Get the machine's actual IP address
-            hostname = socket.gethostname()
-            ip_address = socket.gethostbyname(hostname)
-            # Replace localhost with actual IP
-            host = f'{ip_address}:8000'
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(('8.8.8.8', 80))
+            return s.getsockname()[0]
         except Exception:
-            # If we can't get IP, use the host as is
-            pass
-    
-    # Build the URL with the actual host
-    home_url = request.build_absolute_uri(f'http://{host}/home/')
-    
+            try:
+                return socket.gethostbyname(socket.gethostname())
+            except Exception:
+                return None
+        finally:
+            if s is not None:
+                try:
+                    s.close()
+                except Exception:
+                    pass
+
+    ip_address = _get_local_network_ip()
+
+    # Use the real LAN IP if available, otherwise fall back to the request host
+    if ip_address and not ip_address.startswith('127.'):
+        host = f'{ip_address}:{port}'
+    else:
+        host = request.get_host()
+
+    # Always use http for local network (phones won't trust self-signed certs)
+    home_url = f'http://{host}/home/'
+
     context = {
         'home_url': home_url,
     }
@@ -113,43 +143,63 @@ def qr_scanner_view(request):
 @require_POST
 def scan_qr_code(request):
     """Scan QR code from image and redirect to the URL it contains"""
+    image = None
+    image_data = None
+
     try:
-        data = json.loads(request.body)
-        image_data = data.get('image')
-        
-        if not image_data:
+        json_data = {}
+        body = request.body or b''
+        if body:
+            try:
+                json_data = json.loads(body.decode('utf-8', errors='ignore'))
+            except json.JSONDecodeError:
+                json_data = {}
+
+        image_data = json_data.get('image') or request.POST.get('image')
+
+        if request.FILES.get('image'):
+            try:
+                image = Image.open(request.FILES['image'])
+            except UnidentifiedImageError:
+                return JsonResponse({'error': 'Unable to read uploaded image file'}, status=400)
+
+        if not image and image_data:
+            if isinstance(image_data, str) and image_data.startswith('data:image'):
+                image_data = image_data.split(',', 1)[1]
+            if not isinstance(image_data, str):
+                return JsonResponse({'error': 'Invalid image format'}, status=400)
+
+            image_data = image_data.strip().replace(' ', '+')
+            padding = len(image_data) % 4
+            if padding:
+                image_data += '=' * (4 - padding)
+            try:
+                image_bytes = base64.b64decode(image_data)
+            except (binascii.Error, TypeError):
+                return JsonResponse({'error': 'Invalid image data'}, status=400)
+            try:
+                image = Image.open(io.BytesIO(image_bytes))
+            except UnidentifiedImageError:
+                return JsonResponse({'error': 'Unable to read image data'}, status=400)
+
+        if not image:
             return JsonResponse({'error': 'No image provided'}, status=400)
-        
-        # Decode base64 image
-        if image_data.startswith('data:image'):
-            # Remove the data URL prefix
-            image_data = image_data.split(',')[1]
-        
-        image_bytes = base64.b64decode(image_data)
-        image = Image.open(io.BytesIO(image_bytes))
-        
-        # Try to detect QR code using pyzbar
-        if PYZBAR_AVAILABLE:
-            # pyzbar works directly with PIL images
-            decoded_objects = decode(image)
-            
-            if decoded_objects:
-                # Get the first decoded QR code
-                qr_data = decoded_objects[0].data.decode('utf-8')
-                return JsonResponse({
-                    'success': True,
-                    'url': qr_data,
-                    'message': f'QR code detected: {qr_data}'
-                })
-            else:
-                return JsonResponse({
-                    'error': 'No QR code detected in the image'
-                }, status=400)
-        else:
+
+        if not PYZBAR_AVAILABLE:
             return JsonResponse({
                 'error': 'QR code scanning library not available. Please install pyzbar.'
             }, status=500)
-    
+
+        decoded_objects = decode(image)
+        if not decoded_objects:
+            return JsonResponse({'error': 'No QR code detected in the image'}, status=400)
+
+        qr_data = decoded_objects[0].data.decode('utf-8')
+        return JsonResponse({
+            'success': True,
+            'url': qr_data,
+            'message': f'QR code detected: {qr_data}'
+        })
     except Exception as e:
         return JsonResponse({'error': f'Error scanning QR code: {str(e)}'}, status=500)
 
@@ -168,7 +218,28 @@ def home_view(request):
             
             # Base queryset - only use fields that exist
             queryset = MenuItem.objects.select_related('category').all()
-            
+
+            # Ensure Greek Salad exists in Healthy category as a real menu item
+            if MenuCategory is not None:
+                try:
+                    healthy_category, _ = MenuCategory.objects.get_or_create(
+                        name='Healthy',
+                        defaults={'icon': '🥗'}
+                    )
+
+                    if not MenuItem.objects.filter(name__iexact='Greek Salad').exists():
+                        MenuItem.objects.create(
+                            category=healthy_category,
+                            name='Greek Salad',
+                            description='Fresh Greek salad with feta, olives, crisp vegetables and meat.',
+                            price=250.00,
+                            variety='chicken',
+                            is_featured=False,
+                        )
+                        queryset = MenuItem.objects.select_related('category').all()
+                except Exception:
+                    pass
+
             # Apply search filter - check if description field exists
             if search_query:
                 try:
@@ -225,6 +296,9 @@ def home_view(request):
 def google_login_callback(request):
     """Handle Google Sign-In token and authenticate user"""
     if request.method == 'POST':
+        import logging
+        logger = logging.getLogger(__name__)
+        
         try:
             data = json.loads(request.body)
             credential = data.get('credential')
@@ -234,22 +308,33 @@ def google_login_callback(request):
             
             # Verify the token with Google
             verify_url = f'https://oauth2.googleapis.com/tokeninfo?id_token={credential}'
-            response = requests.get(verify_url)
+            try:
+                response = requests.get(verify_url, timeout=10)
+                if response.status_code != 200:
+                    logger.error(f'Google token verification failed: {response.text}')
+                    return JsonResponse({'error': 'Invalid token from Google'}, status=400)
+                user_info = response.json()
+            except requests.exceptions.Timeout:
+                logger.error('Google token verification timed out')
+                return JsonResponse({'error': 'Token verification timeout'}, status=408)
+            except requests.exceptions.ConnectionError as e:
+                logger.error(f'Connection error during token verification: {str(e)}')
+                return JsonResponse({'error': 'Unable to reach Google servers. Please check your internet connection.'}, status=503)
+            except Exception as e:
+                logger.error(f'Unexpected error during token verification: {str(e)}')
+                return JsonResponse({'error': 'Token verification failed'}, status=400)
             
-            if response.status_code != 200:
-                return JsonResponse({'error': 'Invalid token'}, status=400)
-            
-            user_info = response.json()
             email = user_info.get('email')
             name = user_info.get('name', '')
-            google_id = user_info.get('sub')
             
             if not email:
+                logger.error('No email in Google response')
                 return JsonResponse({'error': 'Email not provided by Google'}, status=400)
             
             # Check if user with this email already exists
             try:
                 user = User.objects.get(email=email)
+                logger.info(f'Existing user found: {email}')
             except User.DoesNotExist:
                 # Create new user
                 username = email.split('@')[0]  # Use email prefix as username
@@ -266,14 +351,20 @@ def google_login_callback(request):
                     first_name=name.split()[0] if name else '',
                     last_name=' '.join(name.split()[1:]) if len(name.split()) > 1 else '',
                 )
+                logger.info(f'New user created: {email}')
             
             # Log the user in
-            login(request, user)
+            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            logger.info(f'User logged in: {email}')
             
             return JsonResponse({'success': True, 'redirect': '/home/'})
             
+        except json.JSONDecodeError as e:
+            logger.error(f'Invalid JSON in request: {str(e)}')
+            return JsonResponse({'error': 'Invalid JSON in request body'}, status=400)
         except Exception as e:
-            return JsonResponse({'error': str(e)}, status=500)
+            logger.error(f'Google login callback error: {str(e)}', exc_info=True)
+            return JsonResponse({'error': 'An unexpected error occurred during login'}, status=500)
     
     return JsonResponse({'error': 'Invalid request method'}, status=405)
 

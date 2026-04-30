@@ -326,6 +326,10 @@
             // Get CSRF token
             const csrftoken = getCookie('csrftoken');
             
+            // Show loading state
+            const signInButton = document.querySelector('.g_id_signin');
+            const originalContent = signInButton.innerHTML;
+            
             // Send the credential to the backend
             fetch('{% url "google_login_callback" %}', {
                 method: 'POST',
@@ -343,12 +347,21 @@
                     // Redirect to home page
                     window.location.href = data.redirect;
                 } else {
+                    console.error('Login failed:', data);
                     alert('Login failed: ' + (data.error || 'Unknown error'));
+                    // Reset the Google Sign-In button
+                    if (window.google && window.google.accounts) {
+                        window.google.accounts.id.renderButton(signInButton, {type: 'standard', theme: 'outline'});
+                    }
                 }
             })
             .catch(error => {
-                console.error('Error:', error);
-                alert('An error occurred during login. Please try again.');
+                console.error('Network error during login:', error);
+                alert('Network error: Unable to connect to the server. Please check your internet connection and try again.');
+                // Reset the Google Sign-In button
+                if (window.google && window.google.accounts) {
+                    window.google.accounts.id.renderButton(signInButton, {type: 'standard', theme: 'outline'});
+                }
             });
         }
         
@@ -357,7 +370,12 @@
                 client_id: '172435998504-ejr9pj45dtl5t6jrntic3vdpp17t1869.apps.googleusercontent.com',
                 callback: handleCredentialResponse
             });
+            google.accounts.id.renderButton(
+                document.querySelector('.g_id_signin'),
+                { theme: 'outline', size: 'large' }
+            );
         };
+    </script>
     </script>
 </body>
 </html>

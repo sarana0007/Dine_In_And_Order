@@ -15,6 +15,8 @@
         .logo-text p { font-size: 12px; color: #999; letter-spacing: 2px; }
         .user-menu { display: flex; gap: 16px; align-items: center; }
         .user-menu a { color: #ff6b6b; text-decoration: none; font-weight: 700; }
+        .kitchen-portal-link { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white !important; border-radius: 6px; transition: transform 0.2s, box-shadow 0.2s; }
+        .kitchen-portal-link:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
         .cart-badge { position: relative; cursor: pointer; }
         .cart-count { position: absolute; top: -8px; right: -8px; background: #ff6b6b; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; }
 
@@ -38,19 +40,19 @@
 
         /* ---------- Container & Filters ---------- */
         .container { max-width: 1200px; margin: 0 auto 40px; padding: 0 20px; }
-        .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 28px; }
-        .filter-card-wrapper { position: relative; }
-        .filter-card { background: white; border-radius: 12px; padding: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); display: flex; gap: 12px; align-items: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 28px; z-index: 1; }
+        .filter-card-wrapper { position: relative; z-index: 10; }
+        .filter-card { background: white; border-radius: 12px; padding: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); display: flex; gap: 12px; align-items: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; position: relative; z-index: 11; }
         .filter-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.12); }
         .filter-thumb { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; flex-shrink: 0; display: grid; place-items: center; font-size: 20px; }
         .filter-name { font-weight: 700; color: #333; }
         .filter-card.active { background: #ff6b6b; color: white; }
         .filter-card.active .filter-name { color: white; }
-        .variety-filters-container { margin-top: 10px; padding: 10px; background: #f9f9f9; border-radius: 8px; }
-        .variety-filters { display: flex; flex-direction: column; gap: 2px; margin-bottom: 20px; width: fit-content; }
-        .variety-btn { padding: 2px 6px; border: 1px solid #ff6b6b; background: white; color: #ff6b6b; border-radius: 15px; cursor: pointer; font-size: 9px; font-weight: 600; transition: all 0.2s; text-align: left; }
-        .variety-btn:hover { background: #ff6b6b; color: white; }
-        .variety-btn.active { background: #ff6b6b; color: white; }
+        .variety-filters-container { position: absolute; top: 100%; left: 0; right: 0; margin-top: 5px; padding: 12px; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; min-width: 200px; }
+        .variety-filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; width: 100%; }
+        .variety-btn { padding: 10px 12px; border: 1.5px solid #ff6b6b; background: white; color: #ff6b6b; border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s ease; text-align: center; width: 100%; }
+        .variety-btn:hover { background: #fff0f0; transform: translateX(4px); }
+        .variety-btn.active { background: #ff6b6b; color: white; box-shadow: 0 2px 8px rgba(255, 107, 107, 0.3); }
 
         /* ---------- Dishes Grid ---------- */
         .section-title { font-size: 20px; color: #333; margin-bottom: 16px; font-weight: bold; }
@@ -255,6 +257,168 @@
             margin-top: 6px;
         }
 
+        /* ---------- Variety Modal ---------- */
+        .variety-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .variety-modal-overlay.active { display: flex; }
+
+        .variety-modal {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .variety-modal-header {
+            margin-bottom: 20px;
+        }
+        .variety-modal-close {
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #999;
+            border: none;
+            background: none;
+            line-height: 1;
+        }
+        .variety-modal-close:hover { color: #333; }
+
+        .variety-modal-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            clear: both;
+        }
+
+        .variety-modal-price {
+            font-size: 18px;
+            color: #ff6b6b;
+            font-weight: bold;
+            margin-bottom: 16px;
+        }
+
+        .variety-modal-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .variety-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .variety-addons {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .variety-addon-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #fff8f8;
+            border: 1px solid #ffe6e6;
+            padding: 8px 10px;
+            border-radius: 6px;
+        }
+
+        .variety-option-btn {
+            padding: 12px 16px;
+            border: 2px solid #ddd;
+            background: white;
+            color: #333;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .variety-option-btn:hover {
+            border-color: #ff6b6b;
+            background: #fff0f0;
+        }
+
+        .variety-option-btn.selected {
+            border-color: #ff6b6b;
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .variety-modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .variety-modal-cancel {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            background: white;
+            color: #333;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .variety-modal-cancel:hover {
+            background: #f5f5f5;
+        }
+
+        .variety-modal-add {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: #ff6b6b;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .variety-modal-add:hover {
+            background: #ff5252;
+        }
+
+        .variety-modal-add:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
         /* ---------- Responsive ---------- */
         @media (max-width: 768px) {
             header { flex-direction: column; gap: 15px; padding: 12px 16px; }
@@ -266,7 +430,7 @@
             .hero-search { flex-direction: column; }
             .hero-search input, .hero-search button { width: 100%; }
             .filters { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
-            .variety-btn { padding: 6px 12px; font-size: 12px; }
+            .variety-btn { padding: 10px 14px; font-size: 13px; }
             .dishes-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; }
             .dish-image { height: 150px; }
         }
@@ -284,6 +448,7 @@
     </div>
 
     <div class="user-menu">
+        <a href="/kitchen/login/" class="kitchen-portal-link">👨‍🍳 Kitchen</a>
         {% if user.is_authenticated %}
             <a href="{% url 'logout' %}">Logout</a>
         {% else %}
@@ -365,12 +530,7 @@
                 </div>
                 <button class="clear-filters-btn" style="margin-top: 10px; padding: 8px 16px; border: none; background: #999; color: white; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: 600;">Clear</button>
             </div>
-        </div>
-        <div class="filter-card-wrapper">
-            <div class="filter-card" data-category="Asian">
-                <div class="filter-thumb">🍜</div>
-                <div class="filter-name">Asian</div>
-            </div>
+    
             <div class="variety-filters-container" style="display: none;">
                 <div style="margin-bottom: 10px; font-size: 14px; font-weight: 600; color: #333;" class="category-label"></div>
                 <div class="variety-filters">
@@ -403,7 +563,7 @@
                     <img src="{% static 'image/hotdog.avif' %}" alt="{{ dish.name }}">
                 
                 {# Kothey momo #}
-                {% elif dish.name|lower == "kothey momo" or dish.name|lower == "kothey momo (chicken)" or dish.name|lower == "kothey momo (veg)" %}
+                {% elif dish.name|lower == "kothey momo" or dish.name|lower == "kothey momo (chicken)" or dish.name|lower == "kothey momo (veg)" or dish.name|lower == "kothey" or dish.name|lower == "momo" %}
                     <img src="{% static 'image/Kotheymomo.avif' %}" alt="{{ dish.name }}">
                 
                 {# Default: try to load by exact name as .jpg #}
@@ -462,11 +622,44 @@
                 </div>
             </div>
             <button class="checkout-btn">Check Out</button>
+            {% if not user.is_authenticated %}
+            <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px; padding: 10px; margin-top: 10px; font-size: 12px; color: #856404; text-align: center;">
+                📝 Please <a href="{% url 'login' %}" style="color: #ff6b6b; font-weight: 600; text-decoration: none;">login</a> to checkout
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Variety Selection Modal -->
+<div class="variety-modal-overlay" id="variety-modal-overlay">
+    <div class="variety-modal">
+        <div class="variety-modal-header">
+            <button class="variety-modal-close" id="variety-modal-close">&times;</button>
+            <div class="variety-modal-title" id="variety-modal-title">Select Variety</div>
+            <div class="variety-modal-price" id="variety-modal-price">Rs. 0</div>
+        </div>
+        
+        <label class="variety-modal-label">Choose your preference:</label>
+        <div class="variety-options" id="variety-options">
+            <!-- Options will be populated dynamically -->
+        </div>
+
+        <label class="variety-modal-label">Add-ons (optional):</label>
+        <div class="variety-addons" id="variety-addons">
+            <!-- Add-ons checkboxes will be populated dynamically -->
+        </div>
+
+        <div class="variety-modal-buttons">
+            <button class="variety-modal-cancel" id="variety-modal-cancel">Cancel</button>
+            <button class="variety-modal-add" id="variety-modal-add">Add to Cart</button>
         </div>
     </div>
 </div>
 
 <script>
+    console.log('=== SCRIPT LOADED ===');
+    
     // Precomputed static image URLs for use in JS
     const STATIC_IMAGE_BASE = "{% static 'image/' %}";
     const IMG_RAMEN = "{% static 'image/ramen.jpg' %}";
@@ -477,16 +670,19 @@
 
     function getItemImage(name) {
         if (!name) return STATIC_IMAGE_BASE + "SMART.png";
-        const lower = name.toLowerCase();
+        
+        // Extract base name without variety (e.g., "Tonkotsu Ramen (chicken)" -> "Tonkotsu Ramen")
+        const baseName = name.split(' (')[0];
+        const lower = baseName.toLowerCase();
 
         if (lower === "tonkotsu ramen" || lower === "ramen") return IMG_RAMEN;
         if (lower === "salmon sushi set" || lower === "sushi") return IMG_SUSHI;
         if (lower === "chicken sushi") return IMG_CHICKEN_SUSHI;
         if (lower === "hot dog" || lower === "hotdog") return IMG_HOTDOG;
-        if (lower.startsWith("kothey momo")) return IMG_KOTHEY;
+        if (lower === "kothey" || lower === "momo" || lower.startsWith("kothey momo")) return IMG_KOTHEY;
 
         // fallback try name.jpg
-        return STATIC_IMAGE_BASE + name + ".jpg";
+        return STATIC_IMAGE_BASE + baseName + ".jpg";
     }
 
     // --- CSRF helper ---
@@ -505,92 +701,435 @@
         return cookieValue;
     }
 
-    const cartState = {}; // id -> {id, name, price, quantity, image}
+    let cartState = {}; // id -> {id, name, price, quantity, image}
     let currentMode = 'dinein';
+
+    // Load cart from localStorage
+    function loadCartFromStorage() {
+        try {
+            const saved = localStorage.getItem('dineInCart');
+            if (saved) {
+                cartState = JSON.parse(saved);
+                console.log('Cart loaded from localStorage:', cartState);
+                renderCartItems();
+            }
+        } catch (e) {
+            console.error('Error loading cart from localStorage:', e);
+        }
+    }
+
+    // Save cart to localStorage
+    function saveCartToStorage() {
+        try {
+            localStorage.setItem('dineInCart', JSON.stringify(cartState));
+            console.log('Cart saved to localStorage');
+        } catch (e) {
+            console.error('Error saving cart to localStorage:', e);
+        }
+    }
 
     // --- Attach Add‑to‑Cart behaviour ---
     function attachAddToCartListeners() {
+        console.log('=== attachAddToCartListeners called ===');
         document.querySelectorAll('.add-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
                 const itemId = this.dataset.itemId;
+                const card = this.closest('.dish-card');
+                const dishName = card.querySelector('.dish-name').textContent.trim();
+                const dishPrice = card.querySelector('.dish-price').textContent.replace('Rs. ', '').trim();
+                
                 if (!itemId) {
                     alert('This item is not available in the database.');
                     return;
                 }
 
-                const originalText = this.textContent;
-                this.disabled = true;
-                this.textContent = 'Adding...';
+                // Items that should NOT show variety selection
+                const itemsWithoutVariety = ['cheesecake'];
+                const shouldShowVariety = !itemsWithoutVariety.some(item => dishName.toLowerCase().includes(item));
 
-                fetch('{% url "add_to_cart" %}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': getCookie('csrftoken'),
-                    },
-                    body: JSON.stringify({ item_id: itemId, quantity: 1 }),
-                })
-                .then(async (response) => {
-                    // Try to parse JSON if present
-                    let data = null;
-                    try {
-                        data = await response.json();
-                    } catch (e) {
-                        // Non‑JSON response (e.g. HTML error page)
-                    }
-
-                    if (!response.ok) {
-                        const msg = data && data.error
-                            ? data.error
-                            : 'Server returned an error (status ' + response.status + ').';
-                        throw new Error(msg);
-                    }
-
-                    return data || {};
-                })
-                .then(data => {
-                    if (data.success) {
-                        // Update cart badge
-                        let cartCountEl = document.getElementById('cart-count');
-                        if (cartCountEl) {
-                            cartCountEl.textContent = data.cart_count;
-                        } else if (data.cart_count > 0) {
-                            const cartLink = document.querySelector('.cart-badge');
-                            if (cartLink) {
-                                const badge = document.createElement('span');
-                                badge.id = 'cart-count';
-                                badge.className = 'cart-count';
-                                badge.textContent = data.cart_count;
-                                cartLink.appendChild(badge);
-                            }
-                        }
-
-                        // Update local cart panel
-                        if (data.item) {
-                            addItemToCartUI(data.item.id, data.item.name, data.item.price);
-                        }
-
-                        this.textContent = 'Added!';
-                        setTimeout(() => {
-                            this.textContent = originalText;
-                            this.disabled = false;
-                        }, 800);
-                    } else {
-                        alert(data.error || 'Failed to add item to cart.');
-                        this.textContent = originalText;
-                        this.disabled = false;
-                    }
-                })
-                .catch((err) => {
-                    alert(err.message || 'An error occurred. Please try again.');
-                    this.textContent = originalText;
-                    this.disabled = false;
-                });
+                if (shouldShowVariety) {
+                    // Show variety modal
+                    showVarietyModal(itemId, dishName, dishPrice);
+                } else {
+                    // Add directly to cart without variety
+                    addDirectlyToCart(itemId, dishName, dishPrice);
+                }
             });
         });
     }
 
+    function addDirectlyToCart(itemId, dishName, dishPrice) {
+        console.log('Adding directly to cart:', { itemId, dishName, dishPrice });
+        
+        fetch('{% url "add_to_cart" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify({ item_id: itemId, quantity: 1 }),
+        })
+        .then(async (response) => {
+            console.log('Response status:', response.status);
+            let data = null;
+            try {
+                data = await response.json();
+                console.log('Response data:', data);
+            } catch (e) {
+                console.error('Failed to parse JSON:', e);
+            }
+
+            if (!response.ok) {
+                const msg = data && data.error
+                    ? data.error
+                    : 'Server returned an error (status ' + response.status + ').';
+                throw new Error(msg);
+            }
+
+            return data || {};
+        })
+        .then(data => {
+            console.log('In then block, data:', data);
+            if (data.success) {
+                console.log('Success! Adding to cart UI');
+                // Update cart badge
+                let cartCountEl = document.getElementById('cart-count');
+                if (cartCountEl) {
+                    cartCountEl.textContent = data.cart_count;
+                } else if (data.cart_count > 0) {
+                    const cartLink = document.querySelector('.cart-badge');
+                    if (cartLink) {
+                        const badge = document.createElement('span');
+                        badge.id = 'cart-count';
+                        badge.className = 'cart-count';
+                        badge.textContent = data.cart_count;
+                        cartLink.appendChild(badge);
+                    }
+                }
+
+                // Update local cart panel
+                if (data.item) {
+                    console.log('Using data.item:', data.item);
+                    addItemToCartUI(data.item.id, data.item.name, data.item.price);
+                } else {
+                    console.log('Using fallback with itemId');
+                    addItemToCartUI(itemId, dishName, dishPrice);
+                }
+
+                // Show success message
+                alert(dishName + ' added to cart!');
+            } else {
+                console.error('Success is false or not present');
+                alert(data.error || 'Failed to add item to cart.');
+            }
+        })
+        .catch((err) => {
+            console.error('Fetch error:', err);
+            alert(err.message || 'An error occurred. Please try again.');
+        });
+    }
+
+    // Store selected variety and add-ons state
+    let selectedVarietyType = null;
+    let selectedAddons = [];
+    let pendingItemData = null;
+
+    const VARIETY_ADDONS = [
+        { label: '🧀 Extra Cheese', value: 'extra_cheese', price: 100 },
+        { label: '🥩 Extra Meat', value: 'extra_meat', price: 150 },
+        { label: '🥬 Extra Veggies', value: 'extra_veggies', price: 100 },
+    ];
+
+    function updateVarietyModalPrice(basePrice) {
+        const priceEl = document.getElementById('variety-modal-price');
+        if (!priceEl) return;
+
+        const addonsTotal = selectedAddons.reduce((sum, addonValue) => {
+            const addon = VARIETY_ADDONS.find(a => a.value === addonValue);
+            return sum + (addon ? addon.price : 0);
+        }, 0);
+
+        const total = parseFloat(basePrice) + addonsTotal;
+        priceEl.textContent = 'Rs. ' + total.toFixed(2);
+    }
+
+    function showVarietyModal(itemId, dishName, dishPrice) {
+        const modal = document.getElementById('variety-modal-overlay');
+        const title = document.getElementById('variety-modal-title');
+        const price = document.getElementById('variety-modal-price');
+        const optionsContainer = document.getElementById('variety-options');
+
+        if (!modal || !title || !price || !optionsContainer) {
+            alert('Modal elements not found!');
+            return;
+        }
+
+        title.textContent = dishName;
+        price.textContent = 'Rs. ' + dishPrice;
+
+        // Create variety buttons
+        const varieties = [
+            { label: '🥦 Vegetarian', value: 'veg' },
+            { label: '🍗 chicken', value: 'chicken' },
+            { label: '🧀 Cheese', value: 'cheese' },
+            { label: '🥩 Buff', value: 'buff' },
+            
+        ];
+
+        // Clear and populate options
+        optionsContainer.innerHTML = '';
+        varieties.forEach((variety, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'variety-option-btn';
+            btn.textContent = variety.label;
+            btn.dataset.variety = variety.value;
+            
+            // Select first variety by default
+            if (index === 0) {
+                btn.classList.add('selected');
+                selectedVarietyType = variety.value;
+            }
+            
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                optionsContainer.querySelectorAll('.variety-option-btn').forEach(b => {
+                    b.classList.remove('selected');
+                });
+                this.classList.add('selected');
+                selectedVarietyType = this.dataset.variety;
+            });
+            
+            optionsContainer.appendChild(btn);
+        });
+
+        // Store item data
+        pendingItemData = { itemId, dishName, dishPrice };
+
+        // Show modal
+        modal.classList.add('active');
+    }
+
+    function closeVarietyModal() {
+        const modal = document.getElementById('variety-modal-overlay');
+        modal.classList.remove('active');
+        selectedVarietyType = null;
+        pendingItemData = null;
+    }
+
+    function setupVarietyModal() {
+        const closeBtn = document.getElementById('variety-modal-close');
+        const cancelBtn = document.getElementById('variety-modal-cancel');
+        const addBtn = document.getElementById('variety-modal-add');
+        const modal = document.getElementById('variety-modal-overlay');
+
+        console.log('Setting up variety modal buttons');
+
+        closeBtn.addEventListener('click', closeVarietyModal);
+        cancelBtn.addEventListener('click', closeVarietyModal);
+
+        addBtn.addEventListener('click', function(e) {
+            console.log('Add button clicked!');
+            console.log('Selected variety:', selectedVarietyType);
+            console.log('Pending item data:', pendingItemData);
+            
+            if (!selectedVarietyType) {
+                alert('Please select a variety');
+                return;
+            }
+
+            if (!pendingItemData) {
+                alert('Item data missing');
+                return;
+            }
+
+            const chosenAddons = VARIETY_ADDONS.filter(addon => selectedAddons.includes(addon.value));
+            const addonLabels = chosenAddons.map(a => a.label.replace(/^[^\s]+\s*/, '')).join(', ');
+            const addonTotal = chosenAddons.reduce((sum, addon) => sum + addon.price, 0);
+
+            console.log('Calling addItemToCartWithVariety with:', {
+                itemId: pendingItemData.itemId,
+                dishName: pendingItemData.dishName,
+                dishPrice: pendingItemData.dishPrice,
+                variety: selectedVarietyType,
+                addons: chosenAddons,
+                addonTotal
+            });
+
+            const selectedVariety = selectedVarietyType;
+            const itemData = pendingItemData;
+
+            closeVarietyModal();
+
+            addItemToCartWithVariety(itemData.itemId, itemData.dishName, itemData.dishPrice, selectedVariety, addonLabels, addonTotal);
+        });
+
+        // Close modal when clicking outside
+        modal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeVarietyModal();
+            }
+        });
+    }
+
+    function addItemToCartWithVariety(itemId, dishName, dishPrice, variety, addonLabels, addonTotal) {
+        console.log('addItemToCartWithVariety called with:', { itemId, dishName, dishPrice, variety, addonLabels, addonTotal });
+
+        const addBtn = document.getElementById('variety-modal-add');
+        const originalText = addBtn.textContent;
+        addBtn.disabled = true;
+        addBtn.textContent = 'Adding...';
+
+        const url = '{% url "add_to_cart" %}';
+        console.log('Fetching from:', url);
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify({ item_id: itemId, quantity: 1 }),
+        })
+        .then(async (response) => {
+            console.log('Response status:', response.status);
+            let data = null;
+            try {
+                data = await response.json();
+                console.log('Response data:', data);
+            } catch (e) {
+                console.error('Failed to parse JSON:', e);
+            }
+
+            if (!response.ok) {
+                const msg = data && data.error
+                    ? data.error
+                    : 'Server returned an error (status ' + response.status + ').';
+                throw new Error(msg);
+            }
+
+            return data || {};
+        })
+        .then(data => {
+            console.log('In then block, data:', data);
+            if (data.success) {
+                console.log('Success! Adding to cart UI');
+                // Update cart badge
+                let cartCountEl = document.getElementById('cart-count');
+                if (cartCountEl) {
+                    cartCountEl.textContent = data.cart_count;
+                } else if (data.cart_count > 0) {
+                    const cartLink = document.querySelector('.cart-badge');
+                    if (cartLink) {
+                        const badge = document.createElement('span');
+                        badge.id = 'cart-count';
+                        badge.className = 'cart-count';
+                        badge.textContent = data.cart_count;
+                        cartLink.appendChild(badge);
+                    }
+                }
+
+                const finalPrice = parseFloat(dishPrice) + (addonTotal || 0);
+                const addonText = addonLabels ? ` (+ ${addonLabels})` : '';
+                const displayName = `${dishName} (${variety}${addonText})`;
+
+                // Update local cart panel
+                if (data.item) {
+                    console.log('Using data.item:', data.item);
+                    addItemToCartUI(data.item.id, displayName, finalPrice);
+                } else {
+                    console.log('Using fallback with itemId');
+                    addItemToCartUI(itemId, displayName, finalPrice);
+                }
+
+                alert(`${displayName} added to cart!`);
+
+                addBtn.disabled = false;
+                addBtn.textContent = originalText;
+            } else {
+                console.error('Success is false or not present');
+                alert(data.error || 'Failed to add item to cart.');
+                addBtn.disabled = false;
+                addBtn.textContent = originalText;
+            }
+        })
+        .catch((err) => {
+            console.error('Fetch error:', err);
+            alert(err.message || 'An error occurred. Please try again.');
+            addBtn.disabled = false;
+            addBtn.textContent = originalText;
+        });
+    }
+
+    function showVarietyModal(itemId, dishName, dishPrice) {
+        const modal = document.getElementById('variety-modal-overlay');
+        const title = document.getElementById('variety-modal-title');
+        const priceEl = document.getElementById('variety-modal-price');
+        const optionsContainer = document.getElementById('variety-options');
+        const addonsContainer = document.getElementById('variety-addons');
+
+        if (!modal || !title || !priceEl || !optionsContainer || !addonsContainer) {
+            alert('Modal elements not found!');
+            return;
+        }
+
+        title.textContent = dishName;
+
+        // Always start with base price
+        selectedVarietyType = null;
+        selectedAddons = [];
+        priceEl.textContent = 'Rs. ' + parseFloat(dishPrice).toFixed(2);
+
+        const varieties = [
+            { label: '🥦 Vegetarian', value: 'veg' },
+            { label: '🍗 Chicken', value: 'chicken' },
+            { label: '🧀 Cheese', value: 'cheese' },
+            { label: '🥩 Buff', value: 'buff' },
+           
+        ];
+
+        optionsContainer.innerHTML = varieties.map(variety => `
+            <button class="variety-option-btn" data-variety="${variety.value}">${variety.label}</button>
+        `).join('');
+
+        optionsContainer.querySelectorAll('.variety-option-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                optionsContainer.querySelectorAll('.variety-option-btn').forEach(b => b.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedVarietyType = this.dataset.variety;
+            });
+        });
+
+        addonsContainer.innerHTML = VARIETY_ADDONS.map(addon => `
+            <label class="variety-addon-item">
+                <input type="checkbox" data-addon="${addon.value}" data-price="${addon.price}"> ${addon.label} +Rs. ${addon.price}
+            </label>
+        `).join('');
+
+        addonsContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.addEventListener('change', function() {
+                const addonValue = this.dataset.addon;
+                if (this.checked) {
+                    if (!selectedAddons.includes(addonValue)) {
+                        selectedAddons.push(addonValue);
+                    }
+                } else {
+                    selectedAddons = selectedAddons.filter(a => a !== addonValue);
+                }
+                updateVarietyModalPrice(dishPrice);
+            });
+        });
+
+        pendingItemData = { itemId, dishName, dishPrice };
+        updateVarietyModalPrice(dishPrice);
+
+        modal.classList.add('active');
+    }
+
     function addItemToCartUI(id, name, price) {
+        console.log('Adding to cart UI:', { id, name, price });
         if (!cartState[id]) {
             cartState[id] = {
                 id,
@@ -601,7 +1140,9 @@
             };
         }
         cartState[id].quantity += 1;
+        console.log('cartState after adding:', cartState);
         renderCartItems();
+        saveCartToStorage();
 
         const overlay = document.getElementById('cart-overlay');
         overlay.classList.add('active');
@@ -641,6 +1182,7 @@
             plus.addEventListener('click', () => {
                 cartState[id].quantity += 1;
                 renderCartItems();
+                saveCartToStorage();
             });
 
             minus.addEventListener('click', () => {
@@ -649,6 +1191,7 @@
                     delete cartState[id];
                 }
                 renderCartItems();
+                saveCartToStorage();
             });
         });
 
@@ -872,6 +1415,14 @@
                 } catch (e) {
                     // Non-JSON error response
                 }
+                
+                // Check if login is required
+                if (response.status === 401 && data && data.login_required) {
+                    alert('Please login to proceed with checkout.');
+                    window.location.href = '{% url "login" %}';
+                    return null;
+                }
+                
                 const errorMsg = data && data.error ? data.error : `Server error (status ${response.status})`;
                 throw new Error(errorMsg);
             }
@@ -920,28 +1471,115 @@
     }
 
     // ========== Category Filter Functionality ==========
-    const varietyOptions = {
+    const baseVarietyOptions = {
         'veg': { label: '🥦 Vegetarian', value: 'veg' },
         'chicken': { label: '🍗 Chicken', value: 'chicken' },
         'cheese': { label: '🧀 Cheese', value: 'cheese' },
-        'beef': { label: '🥩 Beef', value: 'beef' },
-        'seafood': { label: '🦐 Seafood', value: 'seafood' },
-        'vegan': { label: '🌱 Vegan', value: 'vegan' },
+        'vegan': { label: '🌿 Vegan', value: 'vegan' },
     };
+
+    const categoryVarietyMap = {
+        'healthy': ['chicken'],
+        'pizza': ['veg', 'chicken', 'cheese'],
+        'sushi': ['chicken', 'veg'],
+        'burgers': ['chicken', 'cheese', 'veg'],
+    
+    };
+
+    function normalizeValue(value) {
+        return value ? value.toString().trim().toLowerCase() : '';
+    }
+
+    function valuesMatch(actual, expected) {
+        const actualNorm = normalizeValue(actual);
+        const expectedNorm = normalizeValue(expected);
+        return actualNorm === expectedNorm || actualNorm.includes(expectedNorm) || expectedNorm.includes(actualNorm);
+    }
+
+    function getVarietyOptionsForCategory(category) {
+        const categoryKey = normalizeValue(category);
+        if (categoryKey === 'healthy') {
+            const healthyNonVeg = new Set();
+            document.querySelectorAll('.dish-card').forEach(card => {
+                if (valuesMatch(card.dataset.category, category) && card.dataset.variety) {
+                    const varietyKey = normalizeValue(card.dataset.variety);
+                    if (['chicken', 'seafood', 'beef'].includes(varietyKey)) {
+                        healthyNonVeg.add(varietyKey);
+                    }
+                }
+            });
+            if (healthyNonVeg.size > 0) {
+                return Array.from(healthyNonVeg)
+                    .map(key => baseVarietyOptions[key] || { label: key, value: key });
+            }
+            // If there are no healthy non-veg dishes, fall back to the default healthy list.
+            return categoryVarietyMap[categoryKey]
+                .map(key => baseVarietyOptions[key] || { label: key, value: key });
+        }
+
+        if (categoryVarietyMap[categoryKey]) {
+            return categoryVarietyMap[categoryKey]
+                .map(key => baseVarietyOptions[key] || { label: key, value: key });
+        }
+
+        const varieties = new Set();
+        document.querySelectorAll('.dish-card').forEach(card => {
+            if (valuesMatch(card.dataset.category, category) && card.dataset.variety) {
+                varieties.add(card.dataset.variety);
+            }
+        });
+
+        if (varieties.size === 0) {
+            return Object.values(baseVarietyOptions);
+        }
+
+        const orderedKeys = Object.keys(baseVarietyOptions);
+        return Array.from(varieties)
+            .sort((a, b) => orderedKeys.indexOf(a) - orderedKeys.indexOf(b))
+            .map(value => baseVarietyOptions[value] || { label: value, value });
+    }
 
     let selectedCategory = null;
     let selectedVariety = null;
 
     function setupCategoryFilters() {
+        // First, test that we can find the filter cards
         const filterCards = document.querySelectorAll('.filter-card');
+        console.log('Found ' + filterCards.length + ' filter cards');
+        
+        if (filterCards.length === 0) {
+            console.error('No filter cards found! Check HTML structure.');
+            return;
+        }
 
-        filterCards.forEach(card => {
-            card.addEventListener('click', function () {
+        filterCards.forEach((card, index) => {
+            console.log('Attaching listener to card ' + index + ':', card.dataset.category);
+            
+            card.addEventListener('click', function (e) {
+                console.log('CARD CLICKED:', this.dataset.category);
+                e.preventDefault();
+                e.stopPropagation();
+                
                 const category = this.dataset.category;
                 const wrapper = this.closest('.filter-card-wrapper');
+                
+                if (!wrapper) {
+                    console.error('Wrapper not found');
+                    return;
+                }
+                
                 const varietyContainer = wrapper.querySelector('.variety-filters-container');
                 const varietyFiltersDiv = wrapper.querySelector('.variety-filters');
                 const categoryLabel = wrapper.querySelector('.category-label');
+                
+                if (!varietyContainer) {
+                    console.error('varietyContainer not found');
+                    return;
+                }
+                if (!varietyFiltersDiv) {
+                    console.error('varietyFiltersDiv not found');
+                    return;
+                }
 
                 // Close all other variety containers
                 document.querySelectorAll('.variety-filters-container').forEach(container => {
@@ -949,41 +1587,49 @@
                         container.style.display = 'none';
                     }
                 });
+                
+                // Deselect other cards
                 document.querySelectorAll('.filter-card').forEach(c => {
                     if (c !== this) {
                         c.classList.remove('active');
                     }
                 });
 
-                // Toggle category selection
+                // Toggle selection
                 if (selectedCategory === category) {
-                    // Deselect if clicking the same category
+                    console.log('Toggling OFF:', category);
                     selectedCategory = null;
                     selectedVariety = null;
                     this.classList.remove('active');
                     varietyContainer.style.display = 'none';
                     filterDishes(null, null);
                 } else {
-                    // Select new category
+                    console.log('Toggling ON:', category);
                     selectedCategory = category;
                     selectedVariety = null;
                     this.classList.add('active');
-                    categoryLabel.textContent = `Select type for ${category}:`;
                     
-                    // Populate variety options
-                    varietyFiltersDiv.innerHTML = Object.entries(varietyOptions).map(([key, option]) => 
-                        `<button class="variety-btn" data-variety="${option.value}">${option.label}</button>`
-                    ).join('');
+                    if (categoryLabel) {
+                        categoryLabel.textContent = 'Select type for ' + category + ':';
+                    }
                     
-                    varietyContainer.style.display = 'block';
+                    // Clear and populate variety buttons
+                    varietyFiltersDiv.innerHTML = '';
                     
-                    // Attach event listeners to variety buttons
-                    varietyFiltersDiv.querySelectorAll('.variety-btn').forEach(btn => {
+                    getVarietyOptionsForCategory(category).forEach(option => {
+                        const btn = document.createElement('button');
+                        btn.className = 'variety-btn';
+                        btn.type = 'button';
+                        btn.textContent = option.label;
+                        btn.dataset.variety = option.value;
+                        
                         btn.addEventListener('click', function (e) {
+                            e.preventDefault();
                             e.stopPropagation();
+                            console.log('Variety clicked:', this.dataset.variety);
+                            
                             const variety = this.dataset.variety;
                             
-                            // Toggle variety selection
                             if (selectedVariety === variety) {
                                 selectedVariety = null;
                                 this.classList.remove('active');
@@ -995,18 +1641,23 @@
                                 filterDishes(selectedCategory, variety);
                             }
                         });
+                        
+                        varietyFiltersDiv.appendChild(btn);
                     });
                     
-                    // Filter dishes by category only (no variety filter yet)
+                    varietyContainer.style.display = 'block';
+                    console.log('Display set to block, buttons created');
                     filterDishes(selectedCategory, null);
                 }
-            });
+            }, false);
         });
 
         // Clear buttons
         document.querySelectorAll('.clear-filters-btn').forEach(btn => {
             btn.addEventListener('click', function (e) {
+                e.preventDefault();
                 e.stopPropagation();
+                
                 const wrapper = this.closest('.filter-card-wrapper');
                 const filterCard = wrapper.querySelector('.filter-card');
                 const varietyContainer = wrapper.querySelector('.variety-filters-container');
@@ -1014,9 +1665,11 @@
 
                 selectedCategory = null;
                 selectedVariety = null;
-                filterCard.classList.remove('active');
-                varietyContainer.style.display = 'none';
-                varietyFiltersDiv.querySelectorAll('.variety-btn').forEach(b => b.classList.remove('active'));
+                if (filterCard) filterCard.classList.remove('active');
+                if (varietyContainer) varietyContainer.style.display = 'none';
+                if (varietyFiltersDiv) {
+                    varietyFiltersDiv.querySelectorAll('.variety-btn').forEach(b => b.classList.remove('active'));
+                }
                 filterDishes(null, null);
             });
         });
@@ -1032,18 +1685,21 @@
         dishCards.forEach(card => {
             let show = true;
 
-            // Check if card has data-category or data-variety attributes
-            const cardCategory = card.dataset.category;
-            const cardVariety = card.dataset.variety;
+            const cardCategory = card.dataset.category || '';
+            const cardVariety = card.dataset.variety || '';
 
             if (category) {
-                // If filtering by category, show only matching
-                show = show && (cardCategory === category);
+                show = show && valuesMatch(cardCategory, category);
             }
 
             if (variety && show) {
-                // If filtering by variety, show only matching
-                show = show && (cardVariety === variety);
+                const varietyLabel = (baseVarietyOptions[normalizeValue(variety)] && baseVarietyOptions[normalizeValue(variety)].label) || variety;
+                show = show && (
+                    valuesMatch(cardVariety, variety) ||
+                    valuesMatch(cardVariety, varietyLabel)
+                );
+            } else if (category && !variety) {
+                show = false;
             }
 
             if (show) {
@@ -1069,10 +1725,112 @@
         }
     }
 
+    // ========== Search Functionality ==========
+    function setupSearch() {
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const searchResults = document.getElementById('search-results');
+
+        if (!searchInput) return;
+
+        // Search on button click
+        if (searchBtn) {
+            searchBtn.addEventListener('click', function() {
+                const query = searchInput.value.trim();
+                if (query) {
+                    performSearch(query);
+                }
+            });
+        }
+
+        // Search on Enter key
+        searchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const query = this.value.trim();
+                if (query) {
+                    performSearch(query);
+                }
+            }
+        });
+
+        // Close search results when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.hero-search')) {
+                searchResults.classList.remove('active');
+            }
+        });
+    }
+
+    function performSearch(query) {
+        const searchResults = document.getElementById('search-results');
+        
+        fetch(`{% url "search_dishes" %}?q=${encodeURIComponent(query)}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Search failed');
+            }
+            return response.json();
+        })
+        .then(data => {
+            displaySearchResults(data.dishes || []);
+        })
+        .catch(error => {
+            console.error('Search error:', error);
+            searchResults.innerHTML = '<div class="search-no-results">Error loading results</div>';
+            searchResults.classList.add('active');
+        });
+    }
+
+    function displaySearchResults(dishes) {
+        const searchResults = document.getElementById('search-results');
+        
+        if (!dishes || dishes.length === 0) {
+            searchResults.innerHTML = '<div class="search-no-results">No dishes found</div>';
+            searchResults.classList.add('active');
+            return;
+        }
+
+        searchResults.innerHTML = dishes.map(dish => `
+            <div class="search-result-item" onclick="selectSearchResult(${dish.id}, '${dish.name.replace(/'/g, "\\'")}', ${dish.price})">
+                <img src="${getItemImage(dish.name)}" alt="${dish.name}" class="search-result-image">
+                <div class="search-result-info">
+                    <div class="search-result-name">${dish.name}</div>
+                    <div class="search-result-price">Rs. ${dish.price}</div>
+                </div>
+            </div>
+        `).join('');
+        
+        searchResults.classList.add('active');
+    }
+
+    function selectSearchResult(itemId, itemName, itemPrice) {
+        const searchInput = document.getElementById('search-input');
+        const searchResults = document.getElementById('search-results');
+        
+        // Close search results
+        searchResults.classList.remove('active');
+        searchResults.innerHTML = '';
+        searchInput.value = '';
+        
+        // Show variety modal instead of adding directly
+        showVarietyModal(itemId, itemName, itemPrice);
+    }
+
+    // Initialize when DOM is ready
     document.addEventListener('DOMContentLoaded', function () {
+        console.log('=== DOM CONTENT LOADED ===');
+        console.log('cartState:', cartState);
         attachAddToCartListeners();
         setupCartPanel();
         setupCategoryFilters();
+        setupSearch();
+        setupVarietyModal();
+        console.log('=== INITIALIZATION COMPLETE ===');
     });
 </script>
 </body>
