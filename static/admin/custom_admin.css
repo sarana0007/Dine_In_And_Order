@@ -1,0 +1,157 @@
+/* ── Match Dine In & Order app theme ── */
+
+:root {
+    --brand: #ff6b6b;
+    --brand-dark: #e55555;
+    --brand-light: #fff0f0;
+}
+
+/* Hide the footer completely */
+.main-footer,
+footer.main-footer,
+.wrapper .main-footer {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    overflow: hidden !important;
+}
+
+/* Sidebar active link & hover */
+.sidebar-light-danger .nav-sidebar > .nav-item > .nav-link.active,
+.sidebar-light-danger .nav-sidebar > .nav-item > .nav-link:hover {
+    background-color: var(--brand-light) !important;
+    color: var(--brand) !important;
+}
+
+.sidebar-light-danger .nav-sidebar > .nav-item > .nav-link.active {
+    border-left: 4px solid var(--brand) !important;
+}
+
+/* Sidebar icons */
+.sidebar-light-danger .nav-sidebar .nav-link .nav-icon {
+    color: var(--brand) !important;
+}
+
+/* Brand / logo area */
+.brand-link {
+    border-bottom: 1px solid #f0f0f0 !important;
+}
+
+.brand-link .brand-text {
+    color: var(--brand) !important;
+    font-weight: 700 !important;
+}
+
+/* Top navbar */
+.navbar-white {
+    border-bottom: 2px solid var(--brand) !important;
+}
+
+.navbar-white .nav-link:hover {
+    color: var(--brand) !important;
+}
+
+/* Buttons */
+.btn-danger,
+.btn-primary {
+    background-color: var(--brand) !important;
+    border-color: var(--brand) !important;
+}
+
+.btn-danger:hover,
+.btn-primary:hover {
+    background-color: var(--brand-dark) !important;
+    border-color: var(--brand-dark) !important;
+}
+
+.btn-outline-danger {
+    color: var(--brand) !important;
+    border-color: var(--brand) !important;
+}
+
+.btn-outline-danger:hover {
+    background-color: var(--brand) !important;
+    color: white !important;
+}
+
+/* Links */
+a:not(.btn):not(.nav-link):not(.brand-link) {
+    color: var(--brand) !important;
+}
+
+a:not(.btn):not(.nav-link):not(.brand-link):hover {
+    color: var(--brand-dark) !important;
+}
+
+/* Table header */
+thead th {
+    background-color: var(--brand-light) !important;
+    color: #333 !important;
+    border-bottom: 2px solid var(--brand) !important;
+}
+
+/* Module headers (app section titles) */
+.module caption,
+#content-main .module h2,
+.app-label {
+    background: var(--brand) !important;
+    color: white !important;
+}
+
+/* Change list selected row */
+tr.selected {
+    background-color: var(--brand-light) !important;
+}
+
+/* Pagination active */
+.paginator a.this-page,
+.paginator span.this-page {
+    background: var(--brand) !important;
+    color: white !important;
+    border-color: var(--brand) !important;
+}
+
+/* Card headers */
+.card-header {
+    background-color: var(--brand-light) !important;
+    border-bottom: 2px solid var(--brand) !important;
+    color: var(--brand) !important;
+    font-weight: 700 !important;
+}
+
+/* Login page */
+.login-logo a {
+    color: var(--brand) !important;
+}
+
+.login-card-body .btn-primary {
+    background-color: var(--brand) !important;
+    border-color: var(--brand) !important;
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* Breadcrumb active */
+.breadcrumb-item.active {
+    color: var(--brand) !important;
+}
+
+/* Content area */
+#content {
+    background: #fafafa !important;
+}
+
+/* Small accent bar at top */
+body::before {
+    content: '';
+    display: block;
+    height: 3px;
+    background: linear-gradient(90deg, var(--brand), var(--brand-dark));
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+}

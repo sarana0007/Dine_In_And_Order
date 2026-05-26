@@ -1,0 +1,596 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block title %}Dashboard | Dine In &amp; Order Admin{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<style>
+/* ── Dashboard Layout ── */
+.dash-wrap {
+    display: flex;
+    min-height: calc(100vh - 64px);
+    background: #f5f5f7;
+    font-family: 'Inter', sans-serif;
+}
+
+/* ── Sidebar ── */
+.dash-sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: #1a1a2e;
+    min-height: calc(100vh - 64px);
+    position: sticky;
+    top: 64px;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0;
+}
+
+.dash-sidebar .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 20px;
+    color: rgba(255,255,255,0.6);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+}
+
+.dash-sidebar .nav-item:hover {
+    background: rgba(255,255,255,0.06);
+    color: white;
+    border-left-color: rgba(255,107,107,0.5);
+}
+
+.dash-sidebar .nav-item.active {
+    background: rgba(255,107,107,0.15);
+    color: white;
+    border-left-color: #ff6b6b;
+}
+
+.dash-sidebar .nav-item .icon {
+    width: 20px;
+    text-align: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.dash-sidebar .nav-section {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.25);
+    padding: 16px 20px 6px;
+}
+
+.dash-sidebar .nav-logout {
+    margin-top: auto;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 12px;
+}
+
+/* ── Main content ── */
+.dash-main {
+    flex: 1;
+    padding: 28px;
+    overflow-x: hidden;
+}
+
+/* ── Welcome bar ── */
+.dash-welcome {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+}
+
+.dash-welcome h1 {
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    color: #1a1a2e !important;
+    margin: 0 0 4px !important;
+}
+
+.dash-welcome p {
+    color: #6b7280;
+    font-size: 14px;
+    margin: 0;
+}
+
+.dash-date {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ── Stat cards ── */
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+}
+
+.stat-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+}
+
+.stat-icon.orange { background: #fff3e0; }
+.stat-icon.green  { background: #e8f5e9; }
+.stat-icon.purple { background: #f3e5f5; }
+.stat-icon.blue   { background: #e3f2fd; }
+
+.stat-info { flex: 1; }
+.stat-label { font-size: 12px; color: #9ca3af; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.stat-value { font-size: 26px; font-weight: 800; color: #1a1a2e; line-height: 1; margin-bottom: 6px; }
+.stat-change { font-size: 12px; font-weight: 600; }
+.stat-change.up   { color: #16a34a; }
+.stat-change.down { color: #dc2626; }
+
+/* ── Charts row ── */
+.charts-row {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.card {
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border: 1px solid #f0f0f0;
+    overflow: hidden;
+}
+
+.card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f5f5f5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1a1a2e;
+}
+
+.card-link {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ff6b6b;
+    text-decoration: none;
+}
+
+.card-body { padding: 20px; }
+
+/* ── Top selling items ── */
+.top-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.top-item:last-child { margin-bottom: 0; }
+
+.top-item-img {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.top-item-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.top-item-info { flex: 1; min-width: 0; }
+.top-item-name { font-size: 13px; font-weight: 600; color: #1a1a2e; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-item-bar { height: 4px; background: #f0f0f0; border-radius: 2px; overflow: hidden; }
+.top-item-bar-fill { height: 100%; background: linear-gradient(90deg, #ff6b6b, #ff4757); border-radius: 2px; }
+.top-item-count { font-size: 13px; font-weight: 700; color: #374151; flex-shrink: 0; }
+
+/* ── Bottom row ── */
+.bottom-row {
+    display: grid;
+    grid-template-columns: 260px 1fr 1fr;
+    gap: 16px;
+}
+
+/* ── Order status donut ── */
+.donut-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+}
+
+.donut-legend { width: 100%; margin-top: 16px; }
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #374151;
+}
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.legend-item span:last-child { margin-left: auto; font-weight: 700; color: #1a1a2e; }
+
+/* ── Recent orders table ── */
+.orders-table { width: 100%; border-collapse: collapse; }
+.orders-table th {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #9ca3af;
+    padding: 0 12px 10px;
+    text-align: left;
+    border-bottom: 1px solid #f0f0f0;
+}
+.orders-table td {
+    padding: 11px 12px;
+    font-size: 13px;
+    color: #374151;
+    border-bottom: 1px solid #fafafa;
+    vertical-align: middle;
+}
+.orders-table tr:last-child td { border-bottom: none; }
+.orders-table tr:hover td { background: #fff5f5; }
+
+.status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.badge-completed { background: #f0fdf4; color: #16a34a; }
+.badge-preparing  { background: #eff6ff; color: #2563eb; }
+.badge-pending    { background: #fffbeb; color: #d97706; }
+.badge-ready      { background: #f5f3ff; color: #7c3aed; }
+
+/* ── Responsive ── */
+@media (max-width: 1100px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+    .bottom-row { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 768px) {
+    .dash-sidebar { display: none; }
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .bottom-row { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="dash-wrap">
+    <!-- Sidebar -->
+    <nav class="dash-sidebar">
+        <div class="nav-section">Main</div>
+        <a href="/admin/" class="nav-item active">
+            <span class="icon">🏠</span> Dashboard
+        </a>
+        <a href="/admin/Orders/order/" class="nav-item">
+            <span class="icon">🛒</span> Orders
+        </a>
+        <a href="/admin/Menu/menuitem/" class="nav-item">
+            <span class="icon">🍽️</span> Menu Items
+        </a>
+        <a href="/admin/Menu/menucategory/" class="nav-item">
+            <span class="icon">📋</span> Categories
+        </a>
+        <a href="/admin/Dining/table/" class="nav-item">
+            <span class="icon">🪑</span> Tables
+        </a>
+
+        <div class="nav-section">Management</div>
+        <a href="/admin/auth/user/" class="nav-item">
+            <span class="icon">👥</span> Customers
+        </a>
+        <a href="/admin/Kitchen/chef/" class="nav-item">
+            <span class="icon">👨‍🍳</span> Kitchen Staff
+        </a>
+        <a href="/admin/Payment/payment/" class="nav-item">
+            <span class="icon">💳</span> Payments
+        </a>
+        <a href="/admin/Billing/billsplit/" class="nav-item">
+            <span class="icon">🧾</span> Bill Splits
+        </a>
+        <a href="/admin/Dining/qrcode/" class="nav-item">
+            <span class="icon">📱</span> QR Codes
+        </a>
+
+        <div class="nav-section">System</div>
+        <a href="/home/" target="_blank" class="nav-item">
+            <span class="icon">🌐</span> View Site
+        </a>
+        <a href="/kitchen/" target="_blank" class="nav-item">
+            <span class="icon">🔥</span> Kitchen Portal
+        </a>
+
+        <div class="nav-logout">
+            <a href="/admin/logout/" class="nav-item">
+                <span class="icon">🚪</span> Logout
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main -->
+    <main class="dash-main">
+
+        <!-- Welcome -->
+        <div class="dash-welcome">
+            <div>
+                <h1>Welcome back, {{ user.get_full_name|default:user.username }} 👋</h1>
+                <p>Here's what's happening at your restaurant today.</p>
+            </div>
+            <div class="dash-date">
+                📅 {{ today }}
+            </div>
+        </div>
+
+        <!-- Stat cards -->
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-icon orange">🛒</div>
+                <div class="stat-info">
+                    <div class="stat-label">Total Orders</div>
+                    <div class="stat-value">{{ total_orders }}</div>
+                    <div class="stat-change up">{{ today_orders }} today</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">💰</div>
+                <div class="stat-info">
+                    <div class="stat-label">Total Revenue</div>
+                    <div class="stat-value">Rs. {{ total_revenue }}</div>
+                    <div class="stat-change up">Rs. {{ today_revenue }} today</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon purple">👥</div>
+                <div class="stat-info">
+                    <div class="stat-label">Customers</div>
+                    <div class="stat-value">{{ total_customers }}</div>
+                    <div class="stat-change up">{{ today_customers }} new today</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue">⏳</div>
+                <div class="stat-info">
+                    <div class="stat-label">Pending Orders</div>
+                    <div class="stat-value">{{ pending_orders }}</div>
+                    <div class="stat-change {% if pending_orders > 5 %}down{% else %}up{% endif %}">
+                        {{ preparing_orders }} preparing
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts row -->
+        <div class="charts-row">
+            <!-- Weekly orders bar chart -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Orders This Week</span>
+                </div>
+                <div class="card-body">
+                    <canvas id="weeklyChart" height="90"></canvas>
+                </div>
+            </div>
+
+            <!-- Top selling items -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Top Selling Items</span>
+                    <a href="/admin/Menu/menuitem/" class="card-link">View All</a>
+                </div>
+                <div class="card-body">
+                    {% for item in top_items %}
+                    <div class="top-item">
+                        <div class="top-item-img">🍽️</div>
+                        <div class="top-item-info">
+                            <div class="top-item-name">{{ item.item__name }}</div>
+                            <div class="top-item-bar">
+                                <div class="top-item-bar-fill" style="width:{% widthratio item.total top_items.0.total 100 %}%"></div>
+                            </div>
+                        </div>
+                        <div class="top-item-count">{{ item.total }}</div>
+                    </div>
+                    {% empty %}
+                    <p style="color:#9ca3af;font-size:13px;text-align:center;padding:20px 0;">No orders yet</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom row -->
+        <div class="bottom-row">
+            <!-- Order status donut -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Order Status</span>
+                </div>
+                <div class="donut-wrap">
+                    <canvas id="donutChart" width="160" height="160"></canvas>
+                    <div class="donut-legend">
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:#f59e0b"></div>
+                            Pending
+                            <span>{{ pending_orders }}</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:#3b82f6"></div>
+                            Preparing
+                            <span>{{ preparing_orders }}</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:#8b5cf6"></div>
+                            Ready
+                            <span>{{ ready_orders }}</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:#22c55e"></div>
+                            Completed
+                            <span>{{ completed_orders }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent orders -->
+            <div class="card" style="grid-column: span 2;">
+                <div class="card-header">
+                    <span class="card-title">Recent Orders</span>
+                    <a href="/admin/Orders/order/" class="card-link">View All</a>
+                </div>
+                <div class="card-body" style="padding:0;">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Order</th>
+                                <th>Table</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in recent_orders %}
+                            <tr>
+                                <td><a href="/admin/Orders/order/{{ order.id }}/change/" style="color:#ff6b6b;font-weight:700;">#ORD-{{ order.id }}</a></td>
+                                <td>{{ order.table_number|default:"—" }}</td>
+                                <td style="font-weight:700;">Rs. {{ order.total_amount }}</td>
+                                <td>
+                                    <span class="status-badge
+                                        {% if order.status == 'COMPLETED' %}badge-completed
+                                        {% elif order.status == 'PREPARING' %}badge-preparing
+                                        {% elif order.status == 'PENDING' %}badge-pending
+                                        {% else %}badge-ready{% endif %}">
+                                        {{ order.get_status_display }}
+                                    </span>
+                                </td>
+                                <td style="color:#9ca3af;">{{ order.created_at|timesince }} ago</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" style="text-align:center;color:#9ca3af;padding:24px;">No orders yet</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// Weekly bar chart
+const weeklyCtx = document.getElementById('weeklyChart').getContext('2d');
+new Chart(weeklyCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ week_labels|safe }},
+        datasets: [{
+            label: 'Orders',
+            data: {{ week_data|safe }},
+            backgroundColor: 'rgba(255,107,107,0.85)',
+            borderRadius: 6,
+            borderSkipped: false,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: { stepSize: 1, font: { family: 'Inter', size: 11 } },
+                grid: { color: '#f5f5f5' }
+            },
+            x: {
+                ticks: { font: { family: 'Inter', size: 11 } },
+                grid: { display: false }
+            }
+        }
+    }
+});
+
+// Donut chart
+const donutCtx = document.getElementById('donutChart').getContext('2d');
+new Chart(donutCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Pending', 'Preparing', 'Ready', 'Completed'],
+        datasets: [{
+            data: [{{ pending_orders }}, {{ preparing_orders }}, {{ ready_orders }}, {{ completed_orders }}],
+            backgroundColor: ['#f59e0b', '#3b82f6', '#8b5cf6', '#22c55e'],
+            borderWidth: 0,
+            hoverOffset: 4,
+        }]
+    },
+    options: {
+        cutout: '70%',
+        plugins: { legend: { display: false } },
+        responsive: false,
+    }
+});
+</script>
+{% endblock %}

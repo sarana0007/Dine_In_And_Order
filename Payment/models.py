@@ -16,6 +16,13 @@ class Payment(models.Model):
         ('DEBIT_CARD', 'Debit Card'),
         ('DIGITAL_WALLET', 'Digital Wallet'),
         ('BANK_TRANSFER', 'Bank Transfer'),
+        ('ESEWA', 'eSewa'),
+    ]
+    
+    PAYMENT_GATEWAY_CHOICES = [
+        ('STRIPE', 'Stripe'),
+        ('PAYPAL', 'PayPal'),
+        ('ESEWA', 'eSewa'),
     ]
     
     order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name='payment')
@@ -25,7 +32,15 @@ class Payment(models.Model):
     
     # Transaction details
     transaction_id = models.CharField(max_length=100, unique=True, null=True, blank=True)
-    payment_gateway = models.CharField(max_length=50, null=True, blank=True)  # e.g., 'Stripe', 'PayPal'
+    payment_gateway = models.CharField(max_length=50, choices=PAYMENT_GATEWAY_CHOICES, null=True, blank=True)
+    
+    # eSewa specific fields
+    esewa_transaction_uuid = models.CharField(max_length=255, unique=True, null=True, blank=True, 
+                                              help_text="eSewa transaction UUID")
+    esewa_refid = models.CharField(max_length=100, null=True, blank=True, 
+                                    help_text="eSewa Reference ID")
+    gateway_response = models.JSONField(null=True, blank=True, 
+                                       help_text="Full gateway response from payment provider")
     
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)

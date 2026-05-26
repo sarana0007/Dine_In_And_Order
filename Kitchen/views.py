@@ -49,14 +49,14 @@ def chef_login(request):
 def kitchen_dashboard(request):
     """Kitchen dashboard - shows both active carts and pending orders"""
     
-    # Get pending orders (need chef confirmation)
+    # Get unpaid orders waiting for customer payment
     pending_orders = Order.objects.filter(
-        status='PENDING', is_confirmed=False
+        status='PENDING', payment_status='UNPAID'
     ).prefetch_related('orderitem_set__item').order_by('-created_at')
     
-    # Get confirmed and preparing orders
+    # Get paid orders ready for kitchen preparation
     confirmed_orders = Order.objects.filter(
-        status__in=['PENDING', 'PREPARING'], is_confirmed=True
+        payment_status='PAID', status__in=['PENDING', 'PREPARING']
     ).prefetch_related('orderitem_set__item').order_by('-created_at')
     
     # Filter to only include orders with items
@@ -113,6 +113,7 @@ def kitchen_dashboard(request):
         'total_pending': len(pending_orders),
         'total_confirmed': len(confirmed_orders),
         'total_carts': len(active_carts),
+        'total_orders': len(pending_orders) + len(confirmed_orders) + len(active_carts),
     }
     
     return render(request, 'Kitchen/kitchen_dashboard.html', context)

@@ -1,435 +1,506 @@
 {% load static %}
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Payment - Smart Dine & Order</title>
+    <meta charset="UTF-8">
+    <title>Checkout — Dine In & Order</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode.js/1.5.3/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: 'Arial', sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Inter', sans-serif;
+            background: #f5f5f7;
             min-height: 100vh;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
-            padding: 20px;
+            padding: 32px 16px 48px;
         }
 
-        .payment-container {
-            background: white;
-            border-radius: 20px;
-            padding: 40px;
-            max-width: 500px;
+        .checkout-wrap {
             width: 100%;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            text-align: center;
-            animation: slideUp 0.5s ease-out;
+            max-width: 480px;
         }
 
-        @keyframes slideUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .payment-header {
-            margin-bottom: 30px;
-        }
-
-        .payment-logo {
-            display: inline-block;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 15px 30px;
-            border-radius: 12px;
-            font-weight: bold;
-            font-size: 18px;
-            margin-bottom: 20px;
-        }
-
-        .payment-title {
-            font-size: 28px;
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 10px;
-        }
-
-        .payment-subtitle {
-            color: #666;
-            font-size: 14px;
-            margin-bottom: 30px;
-        }
-
-        .qr-code-section {
-            margin: 40px 0;
-            padding: 30px;
-            background: #f9f9f9;
-            border-radius: 15px;
+        /* ── Top bar ── */
+        .top-bar {
             display: flex;
-            flex-direction: column;
             align-items: center;
+            gap: 10px;
+            margin-bottom: 24px;
         }
 
-        #qrcode {
-            margin: 20px 0;
-            padding: 15px;
+        .back-link {
+            width: 36px; height: 36px;
+            border-radius: 50%;
             background: white;
-            border-radius: 10px;
-            display: inline-block;
-        }
-
-        .qr-instruction {
-            color: #666;
-            font-size: 13px;
-            margin-top: 15px;
-            font-style: italic;
-        }
-
-        .order-details {
-            background: #f0f0f0;
-            border-radius: 12px;
-            padding: 20px;
-            margin: 30px 0;
-            text-align: left;
-        }
-
-        .order-details h3 {
-            color: #333;
+            border: 1px solid #e5e7eb;
+            display: flex; align-items: center; justify-content: center;
+            text-decoration: none;
+            color: #374151;
             font-size: 16px;
-            margin-bottom: 15px;
-            border-bottom: 2px solid #667eea;
-            padding-bottom: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            flex-shrink: 0;
         }
 
+        .top-bar h1 {
+            font-size: 20px;
+            font-weight: 800;
+            color: #1a1a2e;
+        }
+
+        .top-bar .order-tag {
+            margin-left: auto;
+            background: #fff0f0;
+            color: #ff6b6b;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid #ffd6d6;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+            border: 1px solid #f0f0f0;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f5f5f5;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-header-icon {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .card-header-icon.red   { background: #fff0f0; }
+        .card-header-icon.green { background: #f0fdf4; }
+        .card-header-icon.blue  { background: #eff6ff; }
+
+        .card-header-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        .card-header-sub {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 1px;
+        }
+
+        .card-body { padding: 16px 20px; }
+
+        /* ── Customer row ── */
+        .customer-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 42px; height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff6b6b, #ff4757);
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .customer-name { font-size: 15px; font-weight: 700; color: #1a1a2e; }
+        .customer-sub  { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+
+        /* ── Order items ── */
         .order-item {
             display: flex;
             justify-content: space-between;
-            padding: 8px 0;
-            color: #555;
-            font-size: 14px;
-            border-bottom: 1px solid #e0e0e0;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid #f9f9f9;
         }
 
-        .order-item:last-child {
-            border-bottom: none;
+        .order-item:last-child { border-bottom: none; }
+
+        .item-left { display: flex; align-items: center; gap: 10px; }
+
+        .item-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            flex-shrink: 0;
         }
 
-        .order-total {
+        .item-name  { font-size: 14px; font-weight: 600; color: #374151; }
+        .item-qty   { font-size: 12px; color: #9ca3af; margin-top: 1px; }
+        .item-price { font-size: 14px; font-weight: 700; color: #1a1a2e; }
+
+        /* ── Total row ── */
+        .total-row {
             display: flex;
             justify-content: space-between;
-            padding: 15px 0;
-            font-weight: bold;
-            font-size: 18px;
-            color: #667eea;
-            border-top: 2px solid #e0e0e0;
-            margin-top: 10px;
-        }
-
-        .customer-info {
-            background: #e8f5e9;
-            border-left: 4px solid #4caf50;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 20px 0;
-            text-align: left;
-        }
-
-        .customer-info-label {
-            color: #666;
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            margin-bottom: 5px;
-        }
-
-        .customer-info-value {
-            color: #333;
-            font-size: 16px;
-            font-weight: bold;
-        }
-
-        .payment-instruction {
-            background: #fff3cd;
-            border-left: 4px solid #ffc107;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 20px 0;
-            text-align: left;
-            color: #856404;
-            font-size: 14px;
-        }
-
-        .payment-instruction strong {
-            display: block;
-            margin-bottom: 8px;
-        }
-
-        .action-buttons {
-            display: flex;
-            gap: 10px;
-            margin-top: 30px;
-        }
-
-        .btn {
-            flex: 1;
+            align-items: center;
             padding: 14px 20px;
-            border: none;
-            border-radius: 10px;
-            font-size: 16px;
-            font-weight: bold;
+            background: #fff8f8;
+            border-top: 2px solid #ffe0e0;
+        }
+
+        .total-label { font-size: 14px; font-weight: 700; color: #374151; }
+        .total-amount { font-size: 22px; font-weight: 800; color: #ff6b6b; }
+
+        /* ── Bill split ── */
+        .split-person {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .split-person:last-child { border-bottom: none; }
+        .split-name  { font-size: 13px; font-weight: 600; color: #374151; }
+        .split-email { font-size: 11px; color: #9ca3af; }
+        .split-amt   { font-size: 14px; font-weight: 700; color: #3b82f6; }
+
+        /* ── Payment methods ── */
+        .method-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .method-btn {
+            border: 2px solid #e5e7eb;
+            border-radius: 20px;
+            padding: 18px 12px;
+            background: white;
             cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
         }
 
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        .method-btn:hover {
+            border-color: #ff6b6b;
+            background: #fff8f8;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255,107,107,0.15);
         }
 
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+        .method-btn.esewa {
+            border-color: #60bb46;
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
         }
 
-        .btn-secondary {
-            background: #f0f0f0;
-            color: #333;
+        .method-btn.esewa:hover {
+            border-color: #3d9e2a;
+            background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+            box-shadow: 0 4px 12px rgba(96,187,70,0.2);
         }
 
-        .btn-secondary:hover {
-            background: #e0e0e0;
+        .method-icon { font-size: 28px; }
+
+        .method-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #374151;
+            text-align: center;
         }
 
-        .payment-status {
+        .method-sub {
+            font-size: 11px;
+            color: #9ca3af;
+            text-align: center;
+        }
+
+        .method-btn.esewa .method-label { color: #15803d; }
+
+        /* ── Mark as paid button ── */
+        .mark-paid-btn {
+            width: 100%;
             padding: 15px;
+            background: #1a1a2e;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .mark-paid-btn:hover {
+            background: #2d2d4e;
+            transform: translateY(-1px);
+        }
+
+        /* ── Status message ── */
+        .status-msg {
             border-radius: 10px;
-            margin: 20px 0;
-            font-weight: bold;
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 14px;
             display: none;
         }
 
-        .payment-status.success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
+        .status-msg.success {
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
             display: block;
         }
 
-        .payment-status.error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
+        .status-msg.error {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
             display: block;
         }
 
-        .order-id {
+        /* ── Footer note ── */
+        .footer-note {
+            text-align: center;
             font-size: 12px;
-            color: #999;
-            margin-top: 20px;
-            padding-top: 20px;
-            border-top: 1px solid #eee;
+            color: #9ca3af;
+            margin-top: 8px;
+            padding: 0 4px;
         }
 
-        @media (max-width: 600px) {
-            .payment-container {
-                padding: 25px;
-            }
+        .secure-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 16px;
+            font-size: 12px;
+            color: #9ca3af;
+        }
 
-            .payment-title {
-                font-size: 22px;
-            }
-
-            .order-details {
-                padding: 15px;
-            }
-
-            .action-buttons {
-                flex-direction: column;
-            }
+        @media (max-width: 400px) {
+            .method-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
-    <div class="payment-container">
-        <div class="payment-header">
-            <div class="payment-logo">💳 Smart Dine & Order</div>
-            <div class="payment-title">Payment Required</div>
-            <div class="payment-subtitle">Scan the QR code below to complete your payment</div>
-        </div>
+<div class="checkout-wrap">
 
-        <div class="payment-status error" id="paymentStatus"></div>
+    <!-- Top bar -->
+    <div class="top-bar">
+        <a href="/home/" class="back-link">←</a>
+        <h1>Checkout</h1>
+        <span class="order-tag">#{{ order_id }}</span>
+    </div>
 
-        <!-- Chef Confirmation Status -->
-        {% if not is_confirmed %}
-        <div style="background: #fff3cd; border-left: 4px solid #ff9800; padding: 15px; border-radius: 8px; margin: 20px 0; color: #856404; font-weight: 600; display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 20px;">⏳</span>
-            <div style="text-align: left;">
-                <strong>Waiting for Chef Confirmation</strong><br>
-                <span style="font-size: 12px; font-weight: normal;">The kitchen is reviewing your order. Payment will be available once confirmed.</span>
+    <!-- Status message -->
+    <div class="status-msg" id="statusMsg"></div>
+
+    <!-- Customer -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-icon green">👤</div>
+            <div>
+                <div class="card-header-title">Customer</div>
+                <div class="card-header-sub">Dine-in order</div>
             </div>
         </div>
-        {% else %}
-        <div style="background: #d4edda; border-left: 4px solid #28a745; padding: 15px; border-radius: 8px; margin: 20px 0; color: #155724; font-weight: 600; display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 20px;">✓</span>
-            <div style="text-align: left;">
-                <strong>Order Confirmed!</strong><br>
-                <span style="font-size: 12px; font-weight: normal;">Chef has confirmed your order. You can proceed to payment.</span>
-            </div>
-        </div>
-        {% endif %}
-
-        <!-- Customer Info -->
-        <div class="customer-info">
-            <div class="customer-info-label">Customer Name</div>
-            <div class="customer-info-value">{{ user.first_name|default:user.username }}</div>
-        </div>
-
-        <!-- QR Code Section -->
-        <div class="qr-code-section">
-            <div>📱 Scan with UPI/Payment App</div>
-            <div id="qrcode"></div>
-            <div class="qr-instruction">Use your phone camera to scan this QR code to open the home page</div>
-        </div>
-
-        <!-- Order Details -->
-        <div class="order-details">
-            <h3>📋 Order Summary</h3>
-            {% for item in order_items %}
-            <div class="order-item">
-                <span>{{ item.name }} (x{{ item.quantity }})</span>
-                <span>₹{{ item.price|floatformat:2 }}</span>
-            </div>
-            {% endfor %}
-            <div class="order-total">
-                <span>Total Amount:</span>
-                <span>₹{{ total_amount|floatformat:2 }}</span>
-            </div>
-        </div>
-
-        <!-- Bill Split Information (if applicable) -->
-        {% if is_bill_split %}
-        <div class="order-details" style="background: #e3f2fd; border-left: 4px solid #2196F3;">
-            <h3>🧑‍🤝‍🧑 Bill Split Details</h3>
-            <div style="margin-bottom: 15px; padding: 10px; background: white; border-radius: 8px;">
-                <div style="color: #666; font-size: 12px; text-transform: uppercase; margin-bottom: 5px;">Number of People</div>
-                <div style="color: #333; font-size: 18px; font-weight: bold;">{{ bill_split.number_of_people }}</div>
-            </div>
-            <div style="margin-bottom: 15px; padding: 10px; background: white; border-radius: 8px;">
-                <div style="color: #666; font-size: 12px; text-transform: uppercase; margin-bottom: 5px;">Amount Per Person</div>
-                <div style="color: #2196F3; font-size: 18px; font-weight: bold;">₹{{ amount_per_person|floatformat:2 }}</div>
-            </div>
-            <div style="border-top: 2px solid #e0e0e0; padding-top: 15px;">
-                <h4 style="color: #333; font-size: 14px; margin-bottom: 10px; text-align: left;">Participants:</h4>
-                {% for participant in participants %}
-                <div class="order-item" style="margin-bottom: 8px;">
-                    <div>
-                        <span style="font-weight: 600;">{{ participant.name }}</span><br>
-                        <span style="font-size: 12px; color: #999;">{{ participant.email }}</span>
-                    </div>
-                    <span style="font-weight: 600; color: #2196F3;">₹{{ participant.amount|floatformat:2 }}</span>
+        <div class="card-body">
+            <div class="customer-row">
+                <div class="avatar">{{ user.first_name|first|upper|default:user.username|first|upper }}</div>
+                <div>
+                    <div class="customer-name">{{ user.first_name|default:user.username }}</div>
+                    <div class="customer-sub">Table order · {{ timestamp|date:"H:i" }}</div>
                 </div>
-                {% endfor %}
             </div>
-        </div>
-        {% endif %}
-
-        <!-- Payment Instruction -->
-        <div class="payment-instruction">
-            <strong>💡 Instructions:</strong>
-            1. Open your preferred payment app (Esewa, Bank etc.)<br>
-            2. Tap on "Scan QR Code"<br>
-            3. Point the camera at the QR code above<br>
-            4. Complete the payment
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="action-buttons">
-            {% if is_confirmed %}
-            <button class="btn btn-primary" onclick="completePayment()">✓ Payment Done</button>
-            {% else %}
-            <button class="btn btn-primary" disabled style="opacity: 0.5; cursor: not-allowed;" title="Waiting for chef confirmation">✓ Awaiting Confirmation...</button>
-            {% endif %}
-            <button class="btn btn-secondary" onclick="goBack()">← Back to Menu</button>
-        </div>
-
-        <div class="order-id">
-            Order ID: #{{ order_id }}<br>
-            Generated at: {{ timestamp|date:"H:i:s" }}
         </div>
     </div>
 
-    <script>
-        // Generate QR Code
-        const qrCodeData = window.location.origin + '/';
-        
-        const qrcodeContainer = document.getElementById('qrcode');
-        new QRCode(qrcodeContainer, {
-            text: qrCodeData,
-            width: 250,
-            height: 250,
-            colorDark: '#000000',
-            colorLight: '#FFFFFF',
-            correctLevel: QRCode.CorrectLevel.H
+    <!-- Order summary -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-icon red">🧾</div>
+            <div>
+                <div class="card-header-title">Order Summary</div>
+                <div class="card-header-sub">{{ order_items|length }} item{{ order_items|length|pluralize }}</div>
+            </div>
+        </div>
+        <div class="card-body">
+            {% for item in order_items %}
+            <div class="order-item">
+                <div class="item-left">
+                    <div class="item-dot"></div>
+                    <div>
+                        <div class="item-name">{{ item.name }}</div>
+                        <div class="item-qty">Qty: {{ item.quantity }}</div>
+                    </div>
+                </div>
+                <div class="item-price">Rs. {{ item.price|floatformat:0 }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="total-row">
+            <span class="total-label">Total Amount</span>
+            <span class="total-amount">Rs. {{ total_amount|floatformat:0 }}</span>
+        </div>
+    </div>
+
+    <!-- Bill split details -->
+    {% if is_bill_split %}
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-icon blue">🤝</div>
+            <div>
+                <div class="card-header-title">Bill Split — {{ bill_split.number_of_people }} people</div>
+                <div class="card-header-sub">Rs. {{ amount_per_person|floatformat:0 }} per person</div>
+            </div>
+        </div>
+        <div class="card-body">
+            {% for participant in participants %}
+            <div class="split-person">
+                <div>
+                    <div class="split-name">{{ participant.name }}</div>
+                    <div class="split-email">{{ participant.email }}</div>
+                </div>
+                <div class="split-amt">Rs. {{ participant.amount|floatformat:0 }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Payment methods -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-icon red">💳</div>
+            <div>
+                <div class="card-header-title">Choose Payment Method</div>
+                <div class="card-header-sub">Secure & instant</div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="method-grid">
+                <!-- eSewa -->
+                <button class="method-btn esewa" onclick="payWithEsewa()" style="grid-column: 1 / -1;">
+                    <div class="method-icon">
+                        <img src="https://esewa.com.np/common/images/esewa_logo.png" alt="eSewa" style="height:28px;">
+                    </div>
+                    <div class="method-label">Pay with eSewa</div>
+                    <div class="method-sub">Digital wallet · Fast & secure</div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="secure-badge">
+        🔒 Payments are secure and encrypted
+    </div>
+
+    <div class="footer-note">
+        Order #{{ order_id }} · {{ timestamp|date:"d M Y, H:i" }}
+    </div>
+
+</div>
+
+<script>
+    const PAYMENT_ID = {{ payment_id }};
+
+    function getCookie(name) {
+        let v = null;
+        document.cookie.split(';').forEach(c => {
+            c = c.trim();
+            if (c.startsWith(name + '=')) v = decodeURIComponent(c.slice(name.length + 1));
         });
+        return v;
+    }
 
-        function completePayment() {
-            const confirmPayment = confirm('Have you completed the payment?');
-            if (confirmPayment) {
-                showStatus('Payment successful! Thank you for your order.', 'success');
-                setTimeout(() => {
-                    window.location.href = '/home/';
-                }, 2000);
+    function showStatus(msg, type) {
+        const el = document.getElementById('statusMsg');
+        el.textContent = msg;
+        el.className = 'status-msg ' + type;
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function payWithEsewa() {
+        showStatus('Connecting to eSewa...', 'success');
+
+        fetch(`/payment/api/esewa/${PAYMENT_ID}/config/`, {
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) {
+                showStatus(data.error || 'Failed to connect to eSewa.', 'error');
+                return;
             }
-        }
+            // Build and auto-submit form to eSewa gateway
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = data.gateway_url;
+            Object.entries(data.payment_data).forEach(([k, v]) => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = k;
+                inp.value = v;
+                form.appendChild(inp);
+            });
+            document.body.appendChild(form);
+            form.submit();
+        })
+        .catch(() => showStatus('Could not reach eSewa. Please try again.', 'error'));
+    }
 
-        function goBack() {
-            window.location.href = '/home/';
-        }
+    function markAsPaid() {
+        if (!confirm('Confirm that payment has been completed?')) return;
 
-        function showStatus(message, type) {
-            const statusEl = document.getElementById('paymentStatus');
-            statusEl.textContent = message;
-            statusEl.className = `payment-status ${type}`;
-        }
+        const transactionId = 'manual-' + Date.now();
 
-        // Auto-hide error messages after 5 seconds
-        window.addEventListener('load', () => {
-            const statusEl = document.getElementById('paymentStatus');
-            if (statusEl.textContent.trim()) {
-                setTimeout(() => {
-                    statusEl.style.display = 'none';
-                }, 5000);
+        fetch('/payment/api/complete/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                payment_id: PAYMENT_ID,
+                transaction_id: transactionId,
+                payment_gateway: 'Manual'
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                showStatus('✅ Payment confirmed! Your order is being prepared.', 'success');
+                setTimeout(() => window.location.href = '/home/', 2000);
+            } else {
+                showStatus(data.error || 'Failed to confirm payment.', 'error');
             }
-
-            // Auto-check for order confirmation every 5 seconds if not yet confirmed
-            {% if not is_confirmed %}
-            const orderId = {{ order_id }};
-            const confirmationCheckInterval = setInterval(() => {
-                fetch(`/billing/order/${orderId}/status/`)
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.is_confirmed) {
-                            console.log('Order confirmed! Refreshing page...');
-                            clearInterval(confirmationCheckInterval);
-                            location.reload();
-                        }
-                    })
-                    .catch(error => console.log('Checking for confirmation...'));
-            }, 5000);
-            {% endif %}
-        });
-    </script>
+        })
+        .catch(() => showStatus('An error occurred. Please try again.', 'error'));
+    }
+</script>
 </body>
 </html>

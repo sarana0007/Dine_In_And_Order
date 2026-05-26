@@ -161,6 +161,7 @@
         <div class="instructions">
             <p><strong>Scan the QR code</strong> to view our menu and place your order.</p>
             <p style="margin-top: 10px; font-size: 12px; color: #999;">Show this code to your server or scan it with your phone camera.</p>
+            <p style="margin-top: 10px; font-size: 11px; color: #27ae60; word-break: break-all;">✅ Linking to: <strong>{{ home_url }}</strong></p>
         </div>
         
         <a href="{% url 'qr_scanner' %}" class="back-btn" style="background: #ff6b6b; margin-bottom: 12px; display: inline-block;">📱 Scan QR Code</a>
@@ -172,7 +173,8 @@
         // Generate QR code that links to the home page
         document.addEventListener('DOMContentLoaded', function() {
             // Use the server-provided URL which includes the actual IP/hostname
-            const homeUrl = '{{ home_url|safe }}';
+            const homeUrl = '{{ home_url|escapejs }}';
+            console.log('Generated QR URL:', homeUrl);
             
             // Determine QR code size based on screen width
             const isMobile = window.innerWidth <= 480;

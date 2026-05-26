@@ -1,0 +1,288 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Payment Successful — Dine In & Order</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', Arial, sans-serif;
+            background: #f5f5f7;
+            min-height: 100vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 32px 16px 48px;
+        }
+
+        .wrap { width: 100%; max-width: 460px; }
+
+        /* ── Success banner ── */
+        .success-banner {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            border-radius: 20px;
+            padding: 28px 24px;
+            text-align: center;
+            margin-bottom: 16px;
+            box-shadow: 0 8px 24px rgba(34,197,94,0.25);
+        }
+
+        .checkmark {
+            width: 64px; height: 64px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 14px;
+            font-size: 30px;
+        }
+
+        .success-banner h1 {
+            font-size: 22px;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 6px;
+        }
+
+        .success-banner p {
+            font-size: 14px;
+            color: rgba(255,255,255,0.85);
+        }
+
+        /* ── Receipt card ── */
+        .receipt {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+            border: 1px solid #f0f0f0;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .receipt-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid #f5f5f5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .receipt-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        .receipt-badge {
+            background: #f0fdf4;
+            color: #16a34a;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid #bbf7d0;
+        }
+
+        .receipt-body { padding: 0 20px; }
+
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #fafafa;
+            font-size: 14px;
+        }
+
+        .receipt-row:last-child { border-bottom: none; }
+
+        .receipt-label { color: #6b7280; }
+        .receipt-value { font-weight: 600; color: #1a1a2e; }
+
+        /* ── Order items ── */
+        .items-header {
+            padding: 14px 20px 8px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #9ca3af;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 11px 20px;
+            border-bottom: 1px solid #fafafa;
+        }
+
+        .item-row:last-child { border-bottom: none; }
+
+        .item-name { font-size: 14px; font-weight: 600; color: #374151; }
+        .item-qty  { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+        .item-price { font-size: 14px; font-weight: 700; color: #1a1a2e; }
+
+        /* ── Total ── */
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: #fff8f8;
+            border-top: 2px solid #ffe0e0;
+        }
+
+        .total-label { font-size: 15px; font-weight: 700; color: #374151; }
+        .total-amount { font-size: 22px; font-weight: 800; color: #ff6b6b; }
+
+        /* ── Kitchen status ── */
+        .kitchen-status {
+            background: white;
+            border-radius: 20px;
+            padding: 18px 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+            border: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .kitchen-icon {
+            width: 44px; height: 44px;
+            background: #fff3e0;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .kitchen-text strong {
+            display: block;
+            font-size: 14px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 2px;
+        }
+
+        .kitchen-text span {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        /* ── Button ── */
+        .home-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #ff6b6b, #ff4757);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(255,107,107,0.35);
+            transition: transform 0.2s;
+        }
+
+        .home-btn:hover { transform: translateY(-1px); }
+
+        .redirect-note {
+            text-align: center;
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 10px;
+        }
+
+        /* ── Dashed divider (receipt style) ── */
+        .dashed { border: none; border-top: 2px dashed #e5e7eb; margin: 0; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+
+    <!-- Success banner -->
+    <div class="success-banner">
+        <div class="checkmark">✅</div>
+        <h1>Payment Successful!</h1>
+        <p>Thank you for your order. Enjoy your meal!</p>
+    </div>
+
+    <!-- Receipt -->
+    <div class="receipt">
+        <div class="receipt-header">
+            <span class="receipt-title">🧾 Receipt</span>
+            <span class="receipt-badge">PAID</span>
+        </div>
+        <div class="receipt-body">
+            {% if reference_id %}
+            <div class="receipt-row">
+                <span class="receipt-label">Reference ID</span>
+                <span class="receipt-value" style="font-family:monospace;color:#16a34a;">{{ reference_id }}</span>
+            </div>
+            {% endif %}
+            {% if order %}
+            <div class="receipt-row">
+                <span class="receipt-label">Order ID</span>
+                <span class="receipt-value">#{{ order.id }}</span>
+            </div>
+            {% if order.table_number %}
+            <div class="receipt-row">
+                <span class="receipt-label">Table</span>
+                <span class="receipt-value">{{ order.table_number }}</span>
+            </div>
+            {% endif %}
+            <div class="receipt-row">
+                <span class="receipt-label">Payment Method</span>
+                <span class="receipt-value">eSewa</span>
+            </div>
+            <div class="receipt-row">
+                <span class="receipt-label">Date & Time</span>
+                <span class="receipt-value">{{ order.paid_at|date:"d M Y, H:i"|default:"Just now" }}</span>
+            </div>
+            {% endif %}
+        </div>
+
+        <hr class="dashed">
+
+        {% if order_items %}
+        <div class="items-header">Items Ordered</div>
+        {% for item in order_items %}
+        <div class="item-row">
+            <div>
+                <div class="item-name">{{ item.item.name }}</div>
+                <div class="item-qty">Qty: {{ item.quantity }}</div>
+            </div>
+            <div class="item-price">Rs. {{ item.item.price|floatformat:0 }}</div>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <div class="total-row">
+            <span class="total-label">Total Paid</span>
+            <span class="total-amount">Rs. {{ total_amount|floatformat:0 }}</span>
+        </div>
+    </div>
+
+    <!-- Kitchen status -->
+    <div class="kitchen-status">
+        <div class="kitchen-icon">👨‍🍳</div>
+        <div class="kitchen-text">
+            <strong>Your order is being prepared!</strong>
+            <span>Our kitchen has received your order and is cooking it fresh.</span>
+        </div>
+    </div>
+
+    <a href="/home/" class="home-btn">🏠 Back to Home</a>
+
+</div>
+</body>
+</html>

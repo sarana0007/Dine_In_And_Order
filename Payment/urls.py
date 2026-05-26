@@ -7,4 +7,10 @@ urlpatterns = [
     path('api/initiate/', views.initiate_payment, name='initiate_payment'),
     path('api/complete/', views.complete_payment, name='complete_payment'),
     path('api/<int:payment_id>/status/', views.payment_status, name='payment_status'),
+    
+    # eSewa Payment Integration
+    path('api/esewa/<int:payment_id>/config/', views.esewa_payment_config, name='esewa_payment_config'),
+    path('api/esewa/verify/', views.esewa_verify_payment, name='esewa_verify_payment'),
+    path('esewa/success/', views.esewa_payment_success, name='esewa_payment_success'),
+    path('esewa/failure/', views.esewa_payment_failure, name='esewa_payment_failure'),
 ]

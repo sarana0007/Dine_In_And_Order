@@ -1,0 +1,511 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | Dine In &amp; Order Admin{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+    <a href="{% url 'admin:index' %}" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
+        <img src="{% static 'image/SMART.png' %}" alt="Logo" style="width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,0.4);">
+        <span style="color:white;font-size:18px;font-weight:700;letter-spacing:-0.3px;">Dine In &amp; Order</span>
+    </a>
+</div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body, #content, #content-main {
+        font-family: 'Inter', Arial, sans-serif !important;
+        background: #f7f7f8 !important;
+        color: #1a1a2e !important;
+    }
+
+    /* ── Header / Navbar ── */
+    #header {
+        background: linear-gradient(135deg, #ff6b6b 0%, #e55555 100%) !important;
+        padding: 0 24px !important;
+        height: 60px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        box-shadow: 0 2px 12px rgba(255,107,107,0.3) !important;
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 100 !important;
+    }
+
+    #site-name a { text-decoration: none !important; }
+
+    #user-tools {
+        font-size: 13px !important;
+        color: rgba(255,255,255,0.9) !important;
+    }
+
+    #user-tools a {
+        color: white !important;
+        text-decoration: none !important;
+        padding: 5px 10px !important;
+        border-radius: 6px !important;
+        transition: background 0.2s !important;
+        font-weight: 500 !important;
+    }
+
+    #user-tools a:hover {
+        background: rgba(255,255,255,0.2) !important;
+    }
+
+    /* ── Breadcrumbs ── */
+    div.breadcrumbs {
+        background: white !important;
+        padding: 10px 24px !important;
+        border-bottom: 1px solid #eee !important;
+        font-size: 13px !important;
+        color: #888 !important;
+    }
+
+    div.breadcrumbs a {
+        color: #ff6b6b !important;
+        text-decoration: none !important;
+        font-weight: 500 !important;
+    }
+
+    /* ── Content area ── */
+    #content {
+        padding: 24px !important;
+        max-width: 1300px !important;
+        margin: 0 auto !important;
+    }
+
+    #content h1 {
+        font-size: 22px !important;
+        font-weight: 700 !important;
+        color: #1a1a2e !important;
+        margin-bottom: 20px !important;
+    }
+
+    /* ── App modules (index page) ── */
+    #content-main .app-label,
+    .module caption {
+        background: #ff6b6b !important;
+        color: white !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.8px !important;
+        text-transform: uppercase !important;
+        padding: 10px 16px !important;
+        border-radius: 10px 10px 0 0 !important;
+    }
+
+    .module {
+        background: white !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important;
+        overflow: hidden !important;
+        margin-bottom: 20px !important;
+        border: none !important;
+    }
+
+    .module table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+
+    .module table td {
+        padding: 10px 16px !important;
+        border-bottom: 1px solid #f5f5f5 !important;
+        font-size: 14px !important;
+    }
+
+    .module table tr:last-child td {
+        border-bottom: none !important;
+    }
+
+    .module table tr:hover td {
+        background: #fff5f5 !important;
+    }
+
+    .module table td a {
+        color: #1a1a2e !important;
+        font-weight: 600 !important;
+        text-decoration: none !important;
+    }
+
+    .module table td a:hover {
+        color: #ff6b6b !important;
+    }
+
+    .addlink, .changelink {
+        color: #ff6b6b !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        text-decoration: none !important;
+        padding: 3px 8px !important;
+        border-radius: 4px !important;
+        border: 1px solid #ff6b6b !important;
+        transition: all 0.2s !important;
+    }
+
+    .addlink:hover, .changelink:hover {
+        background: #ff6b6b !important;
+        color: white !important;
+    }
+
+    /* ── Change list table ── */
+    #result_list {
+        background: white !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important;
+        overflow: hidden !important;
+        border: none !important;
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+
+    #result_list thead th {
+        background: #fff5f5 !important;
+        color: #1a1a2e !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.5px !important;
+        padding: 12px 16px !important;
+        border-bottom: 2px solid #ff6b6b !important;
+    }
+
+    #result_list thead th a {
+        color: #1a1a2e !important;
+        text-decoration: none !important;
+    }
+
+    #result_list tbody tr {
+        border-bottom: 1px solid #f5f5f5 !important;
+        transition: background 0.15s !important;
+    }
+
+    #result_list tbody tr:hover {
+        background: #fff5f5 !important;
+    }
+
+    #result_list tbody td {
+        padding: 12px 16px !important;
+        font-size: 14px !important;
+        color: #333 !important;
+    }
+
+    #result_list tbody td a {
+        color: #ff6b6b !important;
+        font-weight: 600 !important;
+        text-decoration: none !important;
+    }
+
+    /* ── Buttons ── */
+    .button, input[type=submit], input[type=button],
+    .submit-row input, a.button {
+        background: #ff6b6b !important;
+        color: white !important;
+        border: none !important;
+        border-radius: 8px !important;
+        padding: 9px 18px !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        cursor: pointer !important;
+        transition: background 0.2s, transform 0.1s !important;
+        font-family: 'Inter', Arial, sans-serif !important;
+    }
+
+    .button:hover, input[type=submit]:hover {
+        background: #e55555 !important;
+        transform: translateY(-1px) !important;
+    }
+
+    .button.default, input[type=submit].default {
+        background: #ff6b6b !important;
+    }
+
+    .deletelink, a.deletelink {
+        background: #fee2e2 !important;
+        color: #dc2626 !important;
+        border-radius: 8px !important;
+        padding: 9px 18px !important;
+        font-weight: 600 !important;
+        text-decoration: none !important;
+        font-size: 14px !important;
+    }
+
+    .deletelink:hover {
+        background: #fecaca !important;
+    }
+
+    /* ── Forms ── */
+    .form-row {
+        padding: 14px 0 !important;
+        border-bottom: 1px solid #f5f5f5 !important;
+    }
+
+    input[type=text], input[type=password], input[type=email],
+    input[type=number], input[type=url], textarea, select {
+        border: 1.5px solid #e5e7eb !important;
+        border-radius: 8px !important;
+        padding: 9px 12px !important;
+        font-size: 14px !important;
+        font-family: 'Inter', Arial, sans-serif !important;
+        transition: border-color 0.2s !important;
+        background: white !important;
+    }
+
+    input[type=text]:focus, input[type=password]:focus,
+    input[type=email]:focus, textarea:focus, select:focus {
+        border-color: #ff6b6b !important;
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(255,107,107,0.15) !important;
+    }
+
+    /* ── Fieldsets ── */
+    fieldset {
+        background: white !important;
+        border-radius: 12px !important;
+        border: 1px solid #f0f0f0 !important;
+        padding: 20px !important;
+        margin-bottom: 16px !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important;
+    }
+
+    fieldset h2 {
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.6px !important;
+        color: #ff6b6b !important;
+        margin-bottom: 16px !important;
+        padding-bottom: 10px !important;
+        border-bottom: 2px solid #fff0f0 !important;
+    }
+
+    /* ── Submit row ── */
+    .submit-row {
+        background: white !important;
+        border-radius: 12px !important;
+        padding: 16px 20px !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important;
+        display: flex !important;
+        gap: 10px !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        border: none !important;
+    }
+
+    /* ── Pagination ── */
+    .paginator {
+        background: white !important;
+        border-radius: 10px !important;
+        padding: 12px 16px !important;
+        margin-top: 16px !important;
+        font-size: 13px !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important;
+    }
+
+    .paginator a {
+        color: #ff6b6b !important;
+        font-weight: 600 !important;
+        text-decoration: none !important;
+        padding: 4px 10px !important;
+        border-radius: 6px !important;
+        border: 1px solid #ff6b6b !important;
+        margin: 0 2px !important;
+    }
+
+    .paginator a:hover {
+        background: #ff6b6b !important;
+        color: white !important;
+    }
+
+    .paginator .this-page {
+        background: #ff6b6b !important;
+        color: white !important;
+        padding: 4px 10px !important;
+        border-radius: 6px !important;
+        font-weight: 700 !important;
+    }
+
+    /* ── Search bar ── */
+    #searchbar {
+        border: 1.5px solid #e5e7eb !important;
+        border-radius: 8px !important;
+        padding: 9px 14px !important;
+        font-size: 14px !important;
+        font-family: 'Inter', Arial, sans-serif !important;
+        width: 280px !important;
+    }
+
+    #searchbar:focus {
+        border-color: #ff6b6b !important;
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(255,107,107,0.15) !important;
+    }
+
+    #search-bar-input + input[type=submit] {
+        background: #ff6b6b !important;
+        border-radius: 8px !important;
+    }
+
+    /* ── Filters sidebar ── */
+    #changelist-filter {
+        background: white !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important;
+        border: none !important;
+        overflow: hidden !important;
+    }
+
+    #changelist-filter h2 {
+        background: #ff6b6b !important;
+        color: white !important;
+        padding: 12px 16px !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.6px !important;
+        margin: 0 !important;
+    }
+
+    #changelist-filter h3 {
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        color: #888 !important;
+        text-transform: uppercase !important;
+        padding: 12px 16px 4px !important;
+        margin: 0 !important;
+    }
+
+    #changelist-filter ul {
+        padding: 4px 16px 12px !important;
+        margin: 0 !important;
+        list-style: none !important;
+    }
+
+    #changelist-filter li a {
+        color: #555 !important;
+        font-size: 13px !important;
+        text-decoration: none !important;
+        display: block !important;
+        padding: 4px 0 !important;
+    }
+
+    #changelist-filter li a:hover,
+    #changelist-filter li.selected a {
+        color: #ff6b6b !important;
+        font-weight: 600 !important;
+    }
+
+    /* ── Recent actions ── */
+    #recent-actions-module {
+        background: white !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important;
+        overflow: hidden !important;
+        border: none !important;
+    }
+
+    #recent-actions-module h2 {
+        background: #ff6b6b !important;
+        color: white !important;
+        padding: 12px 16px !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.6px !important;
+        margin: 0 !important;
+    }
+
+    #recent-actions-module ul {
+        padding: 8px 16px !important;
+        list-style: none !important;
+        margin: 0 !important;
+    }
+
+    #recent-actions-module li {
+        padding: 8px 0 !important;
+        border-bottom: 1px solid #f5f5f5 !important;
+        font-size: 13px !important;
+    }
+
+    #recent-actions-module li:last-child { border-bottom: none !important; }
+
+    #recent-actions-module a {
+        color: #ff6b6b !important;
+        font-weight: 600 !important;
+        text-decoration: none !important;
+    }
+
+    /* ── Messages / alerts ── */
+    .messagelist li {
+        border-radius: 8px !important;
+        padding: 12px 16px !important;
+        margin-bottom: 8px !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+    }
+
+    .messagelist li.success {
+        background: #f0fdf4 !important;
+        color: #16a34a !important;
+        border-left: 4px solid #16a34a !important;
+    }
+
+    .messagelist li.error {
+        background: #fef2f2 !important;
+        color: #dc2626 !important;
+        border-left: 4px solid #dc2626 !important;
+    }
+
+    .messagelist li.warning {
+        background: #fffbeb !important;
+        color: #d97706 !important;
+        border-left: 4px solid #d97706 !important;
+    }
+
+    /* ── Login page ── */
+    body.login {
+        background: linear-gradient(135deg, #ff6b6b 0%, #e55555 100%) !important;
+    }
+
+    #login-form {
+        background: white !important;
+        border-radius: 16px !important;
+        padding: 36px !important;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.15) !important;
+    }
+
+    .login #header {
+        background: transparent !important;
+        box-shadow: none !important;
+        position: relative !important;
+        text-align: center !important;
+        padding: 20px !important;
+    }
+
+    .login #content-main {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        min-height: 80vh !important;
+    }
+
+    /* ── Misc ── */
+    a { color: #ff6b6b !important; }
+    a:hover { color: #e55555 !important; }
+
+    .help, p.help {
+        color: #9ca3af !important;
+        font-size: 12px !important;
+    }
+
+    /* Remove default Django admin footer */
+    #footer { display: none !important; }
+</style>
+{% endblock %}

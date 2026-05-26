@@ -14,6 +14,7 @@ from django.db import transaction
 
 from Orders.models import Order, OrderItem, Cart, CartItem
 from Menu.models import MenuItem
+from Payment.models import Payment
 from .models import BillSplit, BillSplitParticipant
 
 logger = logging.getLogger(__name__)
@@ -76,8 +77,9 @@ def google_callback(request):
 @require_POST
 def checkout(request):
     """Handle checkout and bill splitting with notifications"""
-    # Check if user is authenticated
-    if not request.user.is_authenticated:
+    # Allow dine-in QR guests to checkout without manual login
+    is_dinein_guest = request.session.get('dinein_guest', False)
+    if not request.user.is_authenticated and not is_dinein_guest:
         return JsonResponse({
             'error': 'Please login to checkout',
             'login_required': True
@@ -127,6 +129,13 @@ def checkout(request):
                 status='PENDING',
                 total_amount=total_amount,  # Save total amount for payment later
                 payment_status='UNPAID'  # Payment starts as unpaid
+            )
+            
+            # Create a payment record for the order right away
+            payment = Payment.objects.create(
+                order=order,
+                amount=total_amount,
+                status='PENDING'
             )
             
             # Create order items
@@ -225,7 +234,8 @@ def checkout(request):
                     'bill_split': bill_split,
                     'participants': participants,
                     'amount_per_person': total_amount / number_of_people,
-                    'is_confirmed': order.is_confirmed
+                    'is_confirmed': order.is_confirmed,
+                    'payment_id': payment.id
                 }
                 return render(request, 'Billing/payment.html', context)
             
@@ -243,7 +253,8 @@ def checkout(request):
                     'order_items': order_items_list,
                     'timestamp': timezone.now(),
                     'user': request.user,
-                    'is_confirmed': order.is_confirmed
+                    'is_confirmed': order.is_confirmed,
+                    'payment_id': payment.id
                 }
                 return render(request, 'Billing/payment.html', context)
     

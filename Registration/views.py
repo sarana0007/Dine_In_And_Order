@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login, logout
 from django import forms
 from django.http import JsonResponse
+from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie, csrf_protect
 from django.views.decorators.http import require_POST
 from django.db.models import Q
@@ -99,9 +100,9 @@ def qr_view(request):
 
     port = request.get_port()
     scheme = request.scheme
+    request_host = request.get_host()
 
     def _get_local_network_ip():
-        """Always returns the machine's LAN IP so phones on the same network can connect."""
         s = None
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -119,25 +120,58 @@ def qr_view(request):
                 except Exception:
                     pass
 
-    ip_address = _get_local_network_ip()
+    # If accessed via a public URL (ngrok, deployment) — use it directly
+    is_local = any(h in request_host for h in ['localhost', '127.0.0.1', '0.0.0.0', '::1'])
 
-    # Use the real LAN IP if available, otherwise fall back to the request host
-    if ip_address and not ip_address.startswith('127.'):
-        host = f'{ip_address}:{port}'
+    if not is_local:
+        # Public URL (ngrok or deployed) — encode it as-is so anyone can scan
+        home_url = f'{scheme}://{request_host}/dinein/'
     else:
-        host = request.get_host()
-
-    # Always use http for local network (phones won't trust self-signed certs)
-    home_url = f'http://{host}/home/'
+        # Local access — resolve LAN IP so phones on same WiFi can connect
+        ip_address = _get_local_network_ip()
+        if ip_address and not ip_address.startswith('127.'):
+            host = f'{ip_address}:{port}'
+        else:
+            host = request_host
+        home_url = f'http://{host}/dinein/'
 
     context = {
         'home_url': home_url,
     }
     return render(request, 'Registration/qr.html', context)
 
+def _ensure_dinein_guest_user(request):
+    """Create or reuse a guest user for dine-in QR flow and log them in."""
+    if request.user.is_authenticated:
+        return request.user
+
+    if not request.session.session_key:
+        request.session.create()
+
+    guest_username = f"qr_guest_{request.session.session_key}"
+    guest_user, created = User.objects.get_or_create(
+        username=guest_username,
+        defaults={'email': 'guest@dinein.local'}
+    )
+    if created:
+        guest_user.set_unusable_password()
+        guest_user.save()
+
+    login(request, guest_user, backend='django.contrib.auth.backends.ModelBackend')
+    return guest_user
+
+
 def qr_scanner_view(request):
     """QR code scanner page with camera access"""
     return render(request, 'Registration/qr_scanner.html')
+
+
+def qr_redirect_view(request):
+    """Redirect the QR landing path to the actual home page."""
+    request.session['dinein_guest'] = True
+    request.session.modified = True
+    _ensure_dinein_guest_user(request)
+    return redirect('home')
 
 @csrf_exempt
 @require_POST
@@ -289,7 +323,81 @@ def home_view(request):
         'dishes': dishes,
         'categories': categories,
         'cart_count': cart_count,
+        'is_dinein_guest': request.session.get('dinein_guest', False),
     }
+
+    # ── Payment history (cached per user, 5 min) ─────────────────────────────
+    payment_history = []
+    if request.user.is_authenticated:
+        from django.core.cache import cache
+        cache_key = f'payment_history_{request.user.id}'
+        payment_history = cache.get(cache_key)
+        if payment_history is None:
+            try:
+                from Payment.models import Payment as PaymentModel
+                payments = (
+                    PaymentModel.objects
+                    .filter(order__user=request.user, status='COMPLETED')
+                    .select_related('order')
+                    .prefetch_related('order__orderitem_set__item')
+                    .order_by('-paid_at')[:10]
+                )
+                payment_history = [
+                    {
+                        'id':             p.id,
+                        'order_id':       p.order.id,
+                        'amount':         float(p.amount),
+                        'method':         p.get_payment_method_display() or 'eSewa',
+                        'transaction_id': p.transaction_id or '—',
+                        'paid_at':        p.paid_at.strftime('%d %b %Y, %H:%M') if p.paid_at else '—',
+                        'status':         p.status,
+                        'table':          p.order.table_number or '—',
+                        'items': [
+                            f"{oi.item.name} ×{oi.quantity}"
+                            for oi in p.order.orderitem_set.all()
+                        ],
+                    }
+                    for p in payments
+                ]
+                cache.set(cache_key, payment_history, 300)  # cache 5 min
+            except Exception:
+                payment_history = []
+    context['payment_history'] = payment_history
+    # ─────────────────────────────────────────────────────────────────────────
+
+    # ── Popular / Recommended items ──────────────────────────────────────────
+    try:
+        from django.db.models import Count, Avg
+        from Orders.models import OrderItem as OI
+        from Menu.models import Review
+
+        # Most ordered (top 5 by order count)
+        most_ordered_ids = (
+            OI.objects.values('item_id')
+            .annotate(order_count=Count('id'))
+            .order_by('-order_count')
+            .values_list('item_id', flat=True)[:5]
+        )
+        most_ordered = list(MenuItem.objects.filter(id__in=most_ordered_ids))
+        # preserve order
+        id_order = list(most_ordered_ids)
+        most_ordered.sort(key=lambda x: id_order.index(x.id) if x.id in id_order else 99)
+
+        # Highest rated (min 1 review, top 5)
+        highest_rated = list(
+            MenuItem.objects.annotate(
+                avg_r=Avg('reviews__rating'),
+                cnt=Count('reviews')
+            ).filter(cnt__gte=1).order_by('-avg_r', '-cnt')[:5]
+        )
+
+        context['most_ordered'] = most_ordered
+        context['highest_rated'] = highest_rated
+    except Exception:
+        context['most_ordered'] = []
+        context['highest_rated'] = []
+    # ─────────────────────────────────────────────────────────────────────────
+
     return render(request, 'Registration/home.html', context)
 
 @csrf_exempt

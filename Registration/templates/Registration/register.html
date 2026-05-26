@@ -4,17 +4,11 @@
 <head>
     <title>Restaurant Register</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'Arial', sans-serif;
-            background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
+            background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)),
                         url("{% static 'image/backgroundregisterlogin.jpg' %}") center/cover no-repeat fixed;
             min-height: 100vh;
             display: flex;
@@ -22,281 +16,78 @@
             align-items: center;
             padding: 20px;
         }
-        
         .container {
             background: white;
             padding: 40px;
             border-radius: 10px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
             width: 100%;
             max-width: 400px;
         }
-        
-        h1 {
-            text-align: center;
-            color: #333;
-            margin-bottom: 30px;
-            font-size: 28px;
+        h1 { text-align: center; color: #333; margin-bottom: 30px; font-size: 28px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 5px; color: #555; font-weight: bold; font-size: 14px; }
+        input[type="text"], input[type="email"], input[type="password"] {
+            width: 100%; padding: 12px; border: 1px solid #ddd;
+            border-radius: 5px; font-size: 14px; transition: border-color 0.3s;
         }
-        
-        .form-group {
-            margin-bottom: 20px;
+        input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus {
+            outline: none; border-color: #ff6b6b;
+            box-shadow: 0 0 5px rgba(255,107,107,0.3);
         }
-        
-        label {
-            display: block;
-            margin-bottom: 5px;
-            color: #555;
-            font-weight: bold;
-            font-size: 14px;
-        }
-        
-        input[type="text"],
-        input[type="email"],
-        input[type="password"] {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            font-size: 14px;
-            transition: border-color 0.3s;
-        }
-        
-        input[type="text"]:focus,
-        input[type="email"]:focus,
-        input[type="password"]:focus {
-            outline: none;
-            border-color: #ff6b6b;
-            box-shadow: 0 0 5px rgba(255, 107, 107, 0.3);
-        }
-        
         .submit-btn {
-            width: 100%;
-            padding: 12px;
-            background: #ff6b6b;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background 0.3s;
+            width: 100%; padding: 12px; background: #ff6b6b; color: white;
+            border: none; border-radius: 5px; font-size: 16px; font-weight: bold;
+            cursor: pointer; transition: background 0.3s;
         }
-        
-        .submit-btn:hover {
-            background: #e55555;
-        }
-        
-        .divider {
-            text-align: center;
-            margin: 25px 0;
-            color: #999;
-            font-size: 14px;
-        }
-        
-        .divider::before {
-            content: '';
-            display: inline-block;
-            width: 45%;
-            height: 1px;
-            background: #ddd;
-            vertical-align: middle;
-            margin-right: 10px;
-        }
-        
-        .divider::after {
-            content: '';
-            display: inline-block;
-            width: 45%;
-            height: 1px;
-            background: #ddd;
-            vertical-align: middle;
-            margin-left: 10px;
-        }
-        
-        .google-signin-wrapper {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            width: 100%;
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-        
-        .google-signin-wrapper > div {
-            width: 260px;
-            max-width: 100%;
-        }
-        
-        #g_id_onload {
-            width: 100%;
-        }
-        
-        .g_id_signin {
-            width: 100% !important;
-            display: flex !important;
-            justify-content: center !important;
-        }
-        
-        .g_id_signin > div {
-            width: 100% !important;
-        }
-        
-        .g_id_signin iframe {
-            width: 100% !important;
-        }
-        
-        .login-link {
-            text-align: center;
-            margin-top: 20px;
-        }
-        
-        .login-link p {
-            margin: 0;
-            font-size: 14px;
-            color: #555;
-        }
-        
-        .login-link a {
-            color: #ff6b6b;
-            text-decoration: none;
-            font-weight: bold;
-        }
-        
-        .login-link a:hover {
-            text-decoration: underline;
-        }
-        
+        .submit-btn:hover { background: #e55555; }
+        .login-link { text-align: center; margin-top: 20px; }
+        .login-link p { margin: 0; font-size: 14px; color: #555; }
+        .login-link a { color: #ff6b6b; text-decoration: none; font-weight: bold; }
+        .login-link a:hover { text-decoration: underline; }
         .error-message {
-            color: #ff6b6b;
-            font-size: 12px;
-            background: #ffe0e0;
-            padding: 10px;
-            border-radius: 5px;
-            margin-bottom: 20px;
+            color: #ff6b6b; font-size: 12px; background: #ffe0e0;
+            padding: 10px; border-radius: 5px; margin-bottom: 20px;
         }
-        
         @media (max-width: 480px) {
-            .container {
-                padding: 25px;
-            }
-            
-            h1 {
-                font-size: 24px;
-                margin-bottom: 20px;
-            }
-            
-            .submit-btn {
-                padding: 10px;
-                font-size: 14px;
-            }
+            .container { padding: 25px; }
+            h1 { font-size: 24px; margin-bottom: 20px; }
+            .submit-btn { padding: 10px; font-size: 14px; }
         }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>Register</h1>
-        
+
         {% if error %}
             <div class="error-message">{{ error }}</div>
         {% endif %}
-        
+
         <form method="post">
             {% csrf_token %}
-
             <div class="form-group">
                 <label for="username">Username</label>
                 <input type="text" id="username" name="username" required>
             </div>
-
             <div class="form-group">
                 <label for="email">Email</label>
                 <input type="email" id="email" name="email" required>
             </div>
-
             <div class="form-group">
                 <label for="password">Password</label>
                 <input type="password" id="password" name="password" required>
             </div>
-
             <div class="form-group">
                 <label for="password_confirm">Confirm Password</label>
                 <input type="password" id="password_confirm" name="password_confirm" required>
             </div>
-
             <button type="submit" class="submit-btn">Register</button>
         </form>
-        
-        <div class="divider">OR</div>
-        
-        <div class="google-signin-wrapper">
-            <div id="g_id_onload"
-                 data-client_id="172435998504-ejr9pj45dtl5t6jrntic3vdpp17t1869.apps.googleusercontent.com"
-                 data-callback="handleCredentialResponse">
-            </div>
-            <div class="g_id_signin" data-type="standard" data-size="large" data-theme="outline"></div>
-        </div>
-        
+
         <div class="login-link">
             <p>Already have an account? <a href="{% url 'login' %}">Login</a></p>
         </div>
     </div>
-    
-    <script>
-        // Function to get CSRF token from cookies
-        function getCookie(name) {
-            let cookieValue = null;
-            if (document.cookie && document.cookie !== '') {
-                const cookies = document.cookie.split(';');
-                for (let i = 0; i < cookies.length; i++) {
-                    const cookie = cookies[i].trim();
-                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                        break;
-                    }
-                }
-            }
-            return cookieValue;
-        }
-        
-        function handleCredentialResponse(response) {
-            // Get CSRF token
-            const csrftoken = getCookie('csrftoken');
-            
-            // Send the credential to the backend
-            fetch('{% url "google_login_callback" %}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrftoken
-                },
-                body: JSON.stringify({
-                    credential: response.credential
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Redirect to home page
-                    window.location.href = data.redirect;
-                } else {
-                    alert('Registration failed: ' + (data.error || 'Unknown error'));
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('An error occurred during registration. Please try again.');
-            });
-        }
-        
-        window.onload = function() {
-            google.accounts.id.initialize({
-                client_id: '172435998504-ejr9pj45dtl5t6jrntic3vdpp17t1869.apps.googleusercontent.com',
-                callback: handleCredentialResponse
-            });
-        };
-    </script>
 </body>
 </html>
-

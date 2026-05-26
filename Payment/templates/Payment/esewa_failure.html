@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Payment Failed</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff6b6b, #e55555);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 48px 40px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .icon { font-size: 64px; margin-bottom: 20px; }
+        h1 { font-size: 26px; color: #1a1a2e; margin-bottom: 10px; }
+        p { color: #6b7280; font-size: 15px; margin-bottom: 8px; }
+        .error-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px; margin: 20px 0; font-size: 13px; color: #dc2626; }
+        .btn {
+            display: inline-block;
+            margin: 10px 6px 0;
+            padding: 13px 28px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 15px;
+        }
+        .btn-retry { background: linear-gradient(135deg, #ff6b6b, #e55555); color: white; }
+        .btn-home { background: #f3f4f6; color: #374151; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="icon">❌</div>
+        <h1>Payment Failed</h1>
+        <p>{{ message|default:"Your payment could not be processed." }}</p>
+        {% if error %}
+        <div class="error-box">{{ error }}</div>
+        {% endif %}
+        <p style="margin-top:16px;font-size:13px;color:#9ca3af;">No amount has been deducted. Please try again.</p>
+        <div>
+            <a href="javascript:history.back()" class="btn btn-retry">↩ Try Again</a>
+            <a href="/home/" class="btn btn-home">🏠 Home</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -4,7 +4,6 @@
 <head>
     <title>Restaurant Login</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
         * {
             margin: 0;
@@ -144,28 +143,29 @@
             gap: 12px;
             margin-bottom: 20px;
         }
-        
-        .google-signin-wrapper > div {
-            width: 260px;
-            max-width: 100%;
-        }
-        
-        #g_id_onload {
+
+        .google-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
             width: 100%;
+            padding: 11px 16px;
+            border: 1px solid #dadce0;
+            border-radius: 6px;
+            background: white;
+            color: #3c4043;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
         }
-        
-        .g_id_signin {
-            width: 100% !important;
-            display: flex !important;
-            justify-content: center !important;
-        }
-        
-        .g_id_signin > div {
-            width: 100% !important;
-        }
-        
-        .g_id_signin iframe {
-            width: 100% !important;
+
+        .google-btn:hover {
+            background: #f8f9fa;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
         }
         
         .signup-link {
@@ -290,93 +290,11 @@
             <button type="submit" class="submit-btn">Login</button>
         </form>
         
-        <div class="divider">OR</div>
-        
-        <div class="google-signin-wrapper">
-            <div id="g_id_onload"
-                 data-client_id="172435998504-ejr9pj45dtl5t6jrntic3vdpp17t1869.apps.googleusercontent.com"
-                 data-callback="handleCredentialResponse">
-            </div>
-            <div class="g_id_signin" data-type="standard" data-size="large" data-theme="outline"></div>
-        </div>
-        
         <div class="signup-link">
             <p>Don't have an account? <a href="{% url 'register' %}">Sign Up</a></p>
         </div>
     </div>
     
-    <script>
-        // Function to get CSRF token from cookies
-        function getCookie(name) {
-            let cookieValue = null;
-            if (document.cookie && document.cookie !== '') {
-                const cookies = document.cookie.split(';');
-                for (let i = 0; i < cookies.length; i++) {
-                    const cookie = cookies[i].trim();
-                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                        break;
-                    }
-                }
-            }
-            return cookieValue;
-        }
-        
-        function handleCredentialResponse(response) {
-            // Get CSRF token
-            const csrftoken = getCookie('csrftoken');
-            
-            // Show loading state
-            const signInButton = document.querySelector('.g_id_signin');
-            const originalContent = signInButton.innerHTML;
-            
-            // Send the credential to the backend
-            fetch('{% url "google_login_callback" %}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrftoken
-                },
-                body: JSON.stringify({
-                    credential: response.credential
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Redirect to home page
-                    window.location.href = data.redirect;
-                } else {
-                    console.error('Login failed:', data);
-                    alert('Login failed: ' + (data.error || 'Unknown error'));
-                    // Reset the Google Sign-In button
-                    if (window.google && window.google.accounts) {
-                        window.google.accounts.id.renderButton(signInButton, {type: 'standard', theme: 'outline'});
-                    }
-                }
-            })
-            .catch(error => {
-                console.error('Network error during login:', error);
-                alert('Network error: Unable to connect to the server. Please check your internet connection and try again.');
-                // Reset the Google Sign-In button
-                if (window.google && window.google.accounts) {
-                    window.google.accounts.id.renderButton(signInButton, {type: 'standard', theme: 'outline'});
-                }
-            });
-        }
-        
-        window.onload = function() {
-            google.accounts.id.initialize({
-                client_id: '172435998504-ejr9pj45dtl5t6jrntic3vdpp17t1869.apps.googleusercontent.com',
-                callback: handleCredentialResponse
-            });
-            google.accounts.id.renderButton(
-                document.querySelector('.g_id_signin'),
-                { theme: 'outline', size: 'large' }
-            );
-        };
-    </script>
-    </script>
 </body>
 </html>
 

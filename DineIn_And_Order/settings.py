@@ -84,7 +84,7 @@ ROOT_URLCONF = 'DineIn_And_Order.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],  # can add custom template dirs here
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,  # must be True!
         'OPTIONS': {
             'context_processors': [
@@ -157,6 +157,15 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Cache configuration — per-user payment history cached for 5 minutes
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'dinein-cache',
+        'TIMEOUT': 300,  # 5 minutes
+    }
+}
 
 
 # Authentication configuration for Allauth
@@ -265,6 +274,13 @@ if _lan_ip:
         f'http://{_lan_ip}:8000',
         f'http://{_lan_ip}',
     ]
+# Allow ngrok and any other public tunnel/deployment URLs
+CSRF_TRUSTED_ORIGINS += [
+    'https://*.ngrok-free.app',
+    'https://*.ngrok-free.dev',
+    'https://*.ngrok.io',
+    'https://safeguard-satiable-obsession.ngrok-free.dev',
+]
 
 CSRF_COOKIE_SAMESITE = 'Lax'
 
